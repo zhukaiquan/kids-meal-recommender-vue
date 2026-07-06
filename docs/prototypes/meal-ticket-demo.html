@@ -1,0 +1,954 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>智能饭票抽签机 V1 原型</title>
+  <style>
+    :root {
+      --ink: #2d2117;
+      --muted: #7b6650;
+      --paper: #fffaf0;
+      --ticket: #fff7e3;
+      --line: rgba(121, 81, 42, 0.18);
+      --green: #2d7d5b;
+      --green-soft: #dff2e6;
+      --sun: #ffd37a;
+      --blue: #d9eefb;
+      --rose: #ffe2dc;
+      --shadow: 0 20px 44px rgba(83, 50, 18, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 10% 8%, rgba(255, 211, 122, 0.42), transparent 26rem),
+        radial-gradient(circle at 88% 18%, rgba(217, 238, 251, 0.75), transparent 24rem),
+        linear-gradient(135deg, #fff4df 0%, #f8fff2 48%, #eef8ff 100%);
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .app {
+      width: min(1180px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 26px 0 34px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 950;
+      font-size: 20px;
+      letter-spacing: 0;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 13px;
+      background: linear-gradient(145deg, #ffcf78, #2d7d5b);
+      box-shadow: 0 8px 18px rgba(45, 125, 91, 0.2);
+      position: relative;
+    }
+
+    .brand-mark::after {
+      content: "";
+      position: absolute;
+      width: 17px;
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.86);
+      left: 10px;
+      top: 14px;
+      transform: rotate(-12deg);
+    }
+
+    .mode-pill {
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.72);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-weight: 800;
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 0.92fr) minmax(360px, 1.08fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 900px) {
+      .hero {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .meal-panel,
+    .ticket-panel {
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+
+    .panel-head h1,
+    .panel-head h2 {
+      font-size: 24px;
+      line-height: 1.15;
+      letter-spacing: 0;
+      margin-bottom: 6px;
+    }
+
+    .panel-head p {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .meal-list {
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .meal-card {
+      width: 100%;
+      border: 2px solid transparent;
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: left;
+      cursor: pointer;
+      display: grid;
+      grid-template-columns: 52px 1fr auto;
+      gap: 12px;
+      align-items: center;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .meal-card:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 22px rgba(83, 50, 18, 0.1);
+    }
+
+    .meal-card.active {
+      border-color: var(--green);
+      background: #f4fff6;
+    }
+
+    .meal-card.done {
+      background: #f2faf2;
+    }
+
+    .meal-symbol {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 950;
+      color: var(--ink);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+    }
+
+    .breakfast .meal-symbol {
+      background: var(--sun);
+    }
+
+    .lunch .meal-symbol {
+      background: var(--blue);
+    }
+
+    .dinner .meal-symbol {
+      background: var(--green-soft);
+    }
+
+    .meal-name {
+      font-size: 18px;
+      font-weight: 950;
+      margin-bottom: 4px;
+    }
+
+    .meal-meta {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .status {
+      justify-self: end;
+      min-width: 64px;
+      text-align: center;
+      border-radius: 999px;
+      padding: 7px 9px;
+      color: var(--green);
+      background: rgba(45, 125, 91, 0.1);
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .empty-state {
+      min-height: 530px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+      text-align: center;
+      background:
+        radial-gradient(circle at 52% 36%, rgba(255, 211, 122, 0.34), transparent 12rem),
+        linear-gradient(180deg, rgba(255, 249, 232, 0.9), rgba(242, 250, 242, 0.78));
+    }
+
+    .empty-ticket {
+      width: min(360px, 100%);
+      border-radius: 26px;
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px dashed rgba(121, 81, 42, 0.32);
+      padding: 24px;
+      transform: rotate(-1deg);
+      box-shadow: 0 20px 34px rgba(83, 50, 18, 0.1);
+    }
+
+    .ticket-stack {
+      width: 150px;
+      height: 86px;
+      margin: 0 auto 18px;
+      position: relative;
+    }
+
+    .ticket-slip {
+      position: absolute;
+      width: 116px;
+      height: 34px;
+      border-radius: 10px;
+      background: #fff;
+      box-shadow: 0 9px 16px rgba(83, 50, 18, 0.12);
+    }
+
+    .ticket-slip:nth-child(1) {
+      left: 3px;
+      top: 8px;
+      transform: rotate(-9deg);
+    }
+
+    .ticket-slip:nth-child(2) {
+      right: 0;
+      top: 30px;
+      background: #ffcf78;
+      transform: rotate(7deg);
+    }
+
+    .ticket-slip:nth-child(3) {
+      left: 30px;
+      top: 52px;
+      background: #f9fff4;
+      transform: rotate(-2deg);
+    }
+
+    .empty-ticket h2 {
+      font-size: 28px;
+      line-height: 1.1;
+      margin-bottom: 8px;
+      letter-spacing: 0;
+    }
+
+    .empty-ticket p {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .detail {
+      min-height: 530px;
+      background: linear-gradient(180deg, #ffe9bd 0%, #fff8e8 58%, #dff2e6 100%);
+      padding: 18px;
+    }
+
+    .context-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .context-title {
+      font-size: 28px;
+      font-weight: 950;
+      line-height: 1.08;
+      letter-spacing: 0;
+    }
+
+    .context-meta {
+      color: rgba(45, 33, 23, 0.68);
+      font-size: 13px;
+      margin-top: 5px;
+    }
+
+    .primary-action,
+    .secondary-action,
+    .ghost-action {
+      border: 0;
+      border-radius: 999px;
+      min-height: 42px;
+      padding: 0 16px;
+      font-weight: 950;
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+    }
+
+    .primary-action {
+      background: var(--green);
+      color: #fff;
+      box-shadow: 0 12px 24px rgba(45, 125, 91, 0.18);
+    }
+
+    .secondary-action {
+      background: #fff;
+      color: var(--green);
+      border: 1px solid rgba(45, 125, 91, 0.18);
+    }
+
+    .ghost-action {
+      background: rgba(255, 255, 255, 0.62);
+      color: var(--muted);
+      border: 1px solid rgba(121, 81, 42, 0.14);
+    }
+
+    .primary-action:hover,
+    .secondary-action:hover,
+    .ghost-action:hover {
+      transform: translateY(-1px);
+    }
+
+    .template-preview,
+    .ticket {
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px dashed rgba(121, 81, 42, 0.34);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 16px 30px rgba(83, 50, 18, 0.1);
+    }
+
+    .template-preview {
+      margin-top: 16px;
+    }
+
+    .template-preview h3,
+    .ticket h3 {
+      font-size: 22px;
+      margin-bottom: 5px;
+      letter-spacing: 0;
+    }
+
+    .template-preview p,
+    .ticket-sub {
+      color: rgba(45, 33, 23, 0.65);
+      font-size: 13px;
+      line-height: 1.45;
+      margin-bottom: 14px;
+    }
+
+    .slot-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .slot,
+    .dish {
+      display: grid;
+      grid-template-columns: 42px 1fr auto;
+      gap: 10px;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.66);
+      border: 1px solid rgba(121, 81, 42, 0.11);
+      border-radius: 15px;
+      padding: 10px;
+    }
+
+    .slot-icon,
+    .dish-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 950;
+      background: #ffcf78;
+      color: var(--ink);
+    }
+
+    .dish:nth-child(2) .dish-icon,
+    .slot:nth-child(2) .slot-icon {
+      background: #b9e8c9;
+    }
+
+    .dish:nth-child(3) .dish-icon,
+    .slot:nth-child(3) .slot-icon {
+      background: #b8def8;
+    }
+
+    .dish:nth-child(4) .dish-icon,
+    .slot:nth-child(4) .slot-icon {
+      background: #ffe2dc;
+    }
+
+    .slot-role,
+    .dish-role {
+      font-size: 12px;
+      color: rgba(45, 33, 23, 0.58);
+      margin-bottom: 2px;
+      font-weight: 800;
+    }
+
+    .slot-name,
+    .dish-name {
+      font-size: 15px;
+      font-weight: 950;
+      line-height: 1.25;
+    }
+
+    .change-one {
+      border: 0;
+      background: rgba(45, 125, 91, 0.11);
+      color: var(--green);
+      border-radius: 999px;
+      min-height: 34px;
+      padding: 0 10px;
+      font-weight: 950;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .reason-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 14px 0;
+    }
+
+    .reason {
+      background: rgba(45, 125, 91, 0.09);
+      color: var(--green);
+      border-radius: 999px;
+      padding: 7px 9px;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-top: 14px;
+    }
+
+    .feedback {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 13px;
+      min-height: 20px;
+      font-weight: 800;
+    }
+
+    .state-strip {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .state-cell {
+      border-radius: 13px;
+      padding: 10px;
+      background: rgba(255, 255, 255, 0.68);
+      border: 1px solid rgba(121, 81, 42, 0.12);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .state-cell strong {
+      display: block;
+      color: var(--ink);
+      font-size: 13px;
+      margin-bottom: 3px;
+    }
+
+    @media (max-width: 620px) {
+      .app {
+        width: min(100vw - 20px, 480px);
+        padding-top: 16px;
+      }
+
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .meal-card {
+        grid-template-columns: 48px 1fr;
+      }
+
+      .status {
+        grid-column: 1 / -1;
+        justify-self: start;
+      }
+
+      .context-bar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .slot,
+      .dish {
+        grid-template-columns: 38px 1fr;
+      }
+
+      .change-one {
+        grid-column: 2;
+        justify-self: start;
+      }
+
+      .state-strip {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <span>今天吃啥</span>
+      </div>
+      <div class="mode-pill">V1 原型 · 单餐抽签</div>
+    </div>
+
+    <section class="hero">
+      <aside class="meal-panel">
+        <div class="panel-head">
+          <h1>今天先解决哪一餐？</h1>
+          <p>先选早餐、午餐或晚餐，再生成这一餐的饭票。</p>
+        </div>
+        <div class="meal-list" id="mealList"></div>
+      </aside>
+
+      <section class="ticket-panel" id="ticketPanel"></section>
+    </section>
+  </main>
+
+  <script>
+    const mealConfig = {
+      breakfast: {
+        label: "早餐",
+        symbol: "早",
+        template: "早餐两件套",
+        time: "10 分钟内",
+        slots: [
+          { role: "主食", hint: "低操作主食" },
+          { role: "搭配", hint: "蛋白/奶/水果" }
+        ],
+        tickets: [
+          {
+            title: "鸡蛋吐司早餐",
+            time: "10 分钟",
+            reasons: ["快手", "早餐主食未重复", "低操作"],
+            dishes: [
+              { role: "主食", name: "全麦鸡蛋吐司" },
+              { role: "搭配", name: "牛奶 + 香蕉" }
+            ]
+          },
+          {
+            title: "小米粥早餐",
+            time: "12 分钟",
+            reasons: ["清淡", "适合早晨", "可提前准备"],
+            dishes: [
+              { role: "主食", name: "小米南瓜粥" },
+              { role: "搭配", name: "水煮蛋 + 苹果" }
+            ]
+          },
+          {
+            title: "鲜虾云吞面",
+            time: "15 分钟",
+            reasons: ["一碗搞定", "早餐池", "暖胃"],
+            dishes: [
+              { role: "主食", name: "鲜虾云吞面" },
+              { role: "搭配", name: "温牛奶" }
+            ]
+          }
+        ],
+        alternatives: {
+          "主食": ["玉米鸡蛋饼", "紫薯燕麦粥", "奶酪贝果"],
+          "搭配": ["酸奶 + 蓝莓", "水煮蛋 + 橙子", "豆浆 + 梨"]
+        }
+      },
+      lunch: {
+        label: "午餐",
+        symbol: "午",
+        template: "午餐简餐",
+        time: "30 分钟内",
+        slots: [
+          { role: "主食", hint: "饭/面/一碗搞定" },
+          { role: "主菜", hint: "快手蛋白" },
+          { role: "配菜", hint: "清爽蔬菜" }
+        ],
+        tickets: [
+          {
+            title: "番茄牛肉盖饭",
+            time: "28 分钟",
+            reasons: ["午餐简餐", "不辣", "一盘搞定"],
+            dishes: [
+              { role: "主食", name: "米饭" },
+              { role: "主菜", name: "番茄牛肉" },
+              { role: "配菜", name: "清炒生菜" }
+            ]
+          },
+          {
+            title: "虾仁滑蛋饭",
+            time: "22 分钟",
+            reasons: ["快手", "孩子接受度高", "午餐池"],
+            dishes: [
+              { role: "主食", name: "米饭" },
+              { role: "主菜", name: "虾仁滑蛋" },
+              { role: "配菜", name: "黄瓜玉米粒" }
+            ]
+          },
+          {
+            title: "鸡丝拌面",
+            time: "25 分钟",
+            reasons: ["一碗搞定", "少油", "午餐不重复"],
+            dishes: [
+              { role: "主食", name: "芝麻鸡丝拌面" },
+              { role: "主菜", name: "鸡丝 + 鸡蛋" },
+              { role: "配菜", name: "胡萝卜黄瓜丝" }
+            ]
+          }
+        ],
+        alternatives: {
+          "主食": ["杂粮饭", "乌冬面", "饭团"],
+          "主菜": ["照烧三文鱼", "土豆炖牛肉", "豆腐肉末"],
+          "配菜": ["凉拌西兰花", "番茄玉米粒", "清炒娃娃菜"]
+        }
+      },
+      dinner: {
+        label: "晚餐",
+        symbol: "晚",
+        template: "一荤一素",
+        time: "40 分钟内",
+        slots: [
+          { role: "主菜", hint: "蛋白质主菜" },
+          { role: "蔬菜", hint: "绿色或清爽蔬菜" },
+          { role: "汤/小菜", hint: "看时间补齐" }
+        ],
+        tickets: [
+          {
+            title: "照烧鸡腿晚餐",
+            time: "35 分钟",
+            reasons: ["晚餐模板", "主菜本周未重复", "不辣"],
+            dishes: [
+              { role: "主菜", name: "照烧鸡腿" },
+              { role: "蔬菜", name: "蒜蓉西兰花" },
+              { role: "汤/小菜", name: "紫菜蛋花汤" }
+            ]
+          },
+          {
+            title: "番茄鱼片晚餐",
+            time: "38 分钟",
+            reasons: ["口味清爽", "补充鱼类", "晚餐池"],
+            dishes: [
+              { role: "主菜", name: "番茄鱼片" },
+              { role: "蔬菜", name: "蚝油生菜" },
+              { role: "汤/小菜", name: "玉米排骨汤" }
+            ]
+          },
+          {
+            title: "土豆牛肉晚餐",
+            time: "42 分钟",
+            reasons: ["周末可做", "主菜轮换", "配米饭"],
+            dishes: [
+              { role: "主菜", name: "土豆炖牛肉" },
+              { role: "蔬菜", name: "清炒油麦菜" },
+              { role: "汤/小菜", name: "黄瓜鸡蛋小菜" }
+            ]
+          }
+        ],
+        alternatives: {
+          "主菜": ["香煎鳕鱼", "冬瓜肉丸", "洋葱牛柳"],
+          "蔬菜": ["白灼菜心", "胡萝卜炒西葫芦", "上汤娃娃菜"],
+          "汤/小菜": ["番茄蛋花汤", "凉拌黄瓜", "菌菇豆腐汤"]
+        }
+      }
+    };
+
+    const state = {
+      selected: null,
+      status: {
+        breakfast: "待抽",
+        lunch: "待抽",
+        dinner: "待抽"
+      },
+      tickets: {
+        breakfast: null,
+        lunch: null,
+        dinner: null
+      },
+      cursors: {
+        breakfast: 0,
+        lunch: 0,
+        dinner: 0
+      },
+      feedback: ""
+    };
+
+    function cloneTicket(ticket) {
+      return {
+        title: ticket.title,
+        time: ticket.time,
+        reasons: [...ticket.reasons],
+        dishes: ticket.dishes.map((dish) => ({ ...dish }))
+      };
+    }
+
+    function renderMeals() {
+      const mealList = document.getElementById("mealList");
+      mealList.innerHTML = Object.entries(mealConfig).map(([key, meal]) => {
+        const selected = state.selected === key ? "active" : "";
+        const done = state.status[key] === "已做过" ? "done" : "";
+        const action = state.tickets[key] ? "查看饭票" : `选${meal.label}`;
+        return `
+          <button class="meal-card ${key} ${selected} ${done}" data-action="select" data-meal="${key}">
+            <span class="meal-symbol">${meal.symbol}</span>
+            <span>
+              <span class="meal-name">${meal.label}</span>
+              <span class="meal-meta">${meal.template} · ${meal.time}<br>${action}</span>
+            </span>
+            <span class="status">${state.status[key]}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function renderPanel() {
+      const panel = document.getElementById("ticketPanel");
+      if (!state.selected) {
+        panel.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-ticket">
+              <div class="ticket-stack" aria-hidden="true">
+                <div class="ticket-slip"></div>
+                <div class="ticket-slip"></div>
+                <div class="ticket-slip"></div>
+              </div>
+              <h2>先选一餐</h2>
+              <p>早餐、午餐、晚餐分开抽。选择餐次后，再生成这一餐的饭票。</p>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const meal = mealConfig[state.selected];
+      const ticket = state.tickets[state.selected];
+      panel.innerHTML = ticket ? renderTicket(meal, ticket) : renderTemplate(meal);
+    }
+
+    function renderTemplate(meal) {
+      return `
+        <div class="detail">
+          <div class="context-bar">
+            <div>
+              <div class="context-title">${meal.label}</div>
+              <div class="context-meta">${meal.template} · ${meal.time}</div>
+            </div>
+            <button class="primary-action" data-action="draw">抽${meal.label}</button>
+          </div>
+
+          <div class="template-preview">
+            <h3>这餐的默认模板</h3>
+            <p>这里只定义结构，不直接生成其他餐次。</p>
+            <div class="slot-list">
+              ${meal.slots.map((slot) => `
+                <div class="slot">
+                  <span class="slot-icon">${slot.role.slice(0, 1)}</span>
+                  <span>
+                    <span class="slot-role">${slot.role}</span>
+                    <span class="slot-name">${slot.hint}</span>
+                  </span>
+                  <span></span>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          ${renderStateStrip()}
+        </div>
+      `;
+    }
+
+    function renderTicket(meal, ticket) {
+      return `
+        <div class="detail">
+          <div class="context-bar">
+            <div>
+              <div class="context-title">今日${meal.label}</div>
+              <div class="context-meta">${meal.template} · 预计 ${ticket.time}</div>
+            </div>
+            <button class="primary-action" data-action="draw">换${meal.label}</button>
+          </div>
+
+          <div class="ticket">
+            <h3>${ticket.title}</h3>
+            <div class="ticket-sub">只生成当前餐次，其他餐次保持原状态。</div>
+            <div class="slot-list">
+              ${ticket.dishes.map((dish, index) => `
+                <div class="dish">
+                  <span class="dish-icon">${dish.role.slice(0, 1)}</span>
+                  <span>
+                    <span class="dish-role">${dish.role}</span>
+                    <span class="dish-name">${dish.name}</span>
+                  </span>
+                  <button class="change-one" data-action="change-slot" data-index="${index}">换这个</button>
+                </div>
+              `).join("")}
+            </div>
+            <div class="reason-row">
+              ${ticket.reasons.map((reason) => `<span class="reason">${reason}</span>`).join("")}
+            </div>
+            <div class="action-row">
+              <button class="secondary-action" data-action="done">做过了</button>
+              <button class="ghost-action" data-action="dislike">不喜欢</button>
+              <button class="ghost-action" data-action="hard">太麻烦</button>
+            </div>
+            <div class="feedback">${state.feedback}</div>
+          </div>
+
+          ${renderStateStrip()}
+        </div>
+      `;
+    }
+
+    function renderStateStrip() {
+      return `
+        <div class="state-strip">
+          ${Object.entries(mealConfig).map(([key, meal]) => `
+            <div class="state-cell">
+              <strong>${meal.label}</strong>
+              ${state.status[key]}
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function selectMeal(mealKey) {
+      state.selected = mealKey;
+      state.feedback = "";
+      render();
+    }
+
+    function drawMeal() {
+      const mealKey = state.selected;
+      if (!mealKey) return;
+      const meal = mealConfig[mealKey];
+      const ticket = meal.tickets[state.cursors[mealKey] % meal.tickets.length];
+      state.cursors[mealKey] += 1;
+      state.tickets[mealKey] = cloneTicket(ticket);
+      state.status[mealKey] = "已生成";
+      state.feedback = `已生成${meal.label}饭票。`;
+      render();
+    }
+
+    function changeSlot(index) {
+      const mealKey = state.selected;
+      const ticket = state.tickets[mealKey];
+      if (!ticket) return;
+      const dish = ticket.dishes[index];
+      const pool = mealConfig[mealKey].alternatives[dish.role] || [];
+      if (!pool.length) return;
+      const currentIndex = pool.indexOf(dish.name);
+      const nextIndex = currentIndex >= 0 ? (currentIndex + 1) % pool.length : 0;
+      dish.name = pool[nextIndex];
+      state.status[mealKey] = "已生成";
+      state.feedback = `只替换了${mealConfig[mealKey].label}里的“${dish.role}”。`;
+      render();
+    }
+
+    function markFeedback(type) {
+      const mealKey = state.selected;
+      if (!mealKey) return;
+      const meal = mealConfig[mealKey];
+      if (type === "done") {
+        state.status[mealKey] = "已做过";
+        state.feedback = `${meal.label}已记录到历史。`;
+      }
+      if (type === "dislike") {
+        state.feedback = `已记录“不喜欢”，下次降低相似推荐。`;
+      }
+      if (type === "hard") {
+        state.feedback = `已记录“太麻烦”，下次降低复杂菜。`;
+      }
+      render();
+    }
+
+    function render() {
+      renderMeals();
+      renderPanel();
+    }
+
+    document.addEventListener("click", (event) => {
+      const target = event.target.closest("[data-action]");
+      if (!target) return;
+      const action = target.dataset.action;
+      if (action === "select") selectMeal(target.dataset.meal);
+      if (action === "draw") drawMeal();
+      if (action === "change-slot") changeSlot(Number(target.dataset.index));
+      if (action === "done") markFeedback("done");
+      if (action === "dislike") markFeedback("dislike");
+      if (action === "hard") markFeedback("hard");
+    });
+
+    render();
+  </script>
+</body>
+</html>
