@@ -10,8 +10,9 @@ assert(!html.includes("做过了"), "whole-ticket completion should use scoped w
 assert(!html.includes(">不喜欢<"), "whole-ticket feedback should not use generic 不喜欢");
 assert(!html.includes(">太麻烦<"), "whole-ticket feedback should not use generic 太麻烦");
 assert(html.includes("就做这餐"), "ticket screen should include scoped completion action");
-assert(html.includes("这餐不合适"), "ticket screen should include scoped dislike action");
-assert(html.includes("这餐太麻烦"), "ticket screen should include scoped effort feedback");
+assert(!html.includes(">这餐不合适<"), "ticket screen should not include a third whole-meal action");
+assert(!html.includes(">这餐太麻烦<"), "ticket screen should not include a fourth whole-meal action");
+assert(html.includes("这餐定了"), "demo should include a post-confirmation screen");
 
 const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)?.[1];
 assert(script, "demo should contain an inline script");
@@ -52,9 +53,12 @@ assert.equal(context.state.tickets.dinner, null, "drawing breakfast must not gen
 assert.match(elements.appRoot.innerHTML, /今日早餐/);
 assert.match(elements.appRoot.innerHTML, /换早餐/);
 assert.match(elements.appRoot.innerHTML, /就做这餐/);
-assert.match(elements.appRoot.innerHTML, /这餐不合适/);
-assert.match(elements.appRoot.innerHTML, /这餐太麻烦/);
+assert.doesNotMatch(elements.appRoot.innerHTML, /这餐不合适/);
+assert.doesNotMatch(elements.appRoot.innerHTML, /这餐太麻烦/);
 assert.doesNotMatch(elements.appRoot.innerHTML, /午餐[\s\S]*待抽/);
+
+const wholeMealActions = [...elements.appRoot.innerHTML.matchAll(/data-action="(accept|draw|not-fit|too-hard)"/g)].map((match) => match[1]);
+assert.deepEqual(wholeMealActions, ["accept", "draw"], "ticket screen should only expose confirm and whole-meal reroll");
 
 const before = context.state.tickets.breakfast.dishes[0].name;
 context.changeSlot(0);
@@ -63,7 +67,10 @@ assert.equal(context.state.tickets.lunch, null);
 assert.equal(context.state.tickets.dinner, null);
 
 context.acceptMeal();
+assert.equal(context.state.step, "confirmed");
 assert.equal(context.state.status.breakfast, "已确认");
-assert.match(elements.appRoot.innerHTML, /这餐已确认/);
+assert.match(elements.appRoot.innerHTML, /这餐定了/);
+assert.match(elements.appRoot.innerHTML, /返回今日页/);
+assert.doesNotMatch(elements.appRoot.innerHTML, /换早餐/);
 
 console.log("meal ticket demo checks passed");

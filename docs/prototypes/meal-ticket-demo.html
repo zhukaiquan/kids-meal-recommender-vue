@@ -672,6 +672,13 @@
       if (state.step === "choose") root.innerHTML = renderChoose();
       if (state.step === "context") root.innerHTML = renderContext();
       if (state.step === "ticket") root.innerHTML = renderTicket();
+      if (state.step === "confirmed") root.innerHTML = renderConfirmed();
+    }
+
+    function mealActionLabel(key, meal) {
+      if (state.status[key] === "已确认") return "已定";
+      if (state.tickets[key]) return "看这餐";
+      return `选${meal.label}`;
     }
 
     function renderChoose() {
@@ -689,7 +696,7 @@
                   <span class="meal-title">${meal.label}</span>
                   <span class="meal-meta">${meal.template} · ${meal.time}<br>状态：${state.status[key]}</span>
                 </span>
-                <span class="meal-action">${state.tickets[key] ? "看这餐" : `选${meal.label}`}</span>
+                <span class="meal-action">${mealActionLabel(key, meal)}</span>
               </button>
             `).join("")}
           </div>
@@ -765,12 +772,48 @@
             <div class="ticket-actions">
               <button class="primary-action" data-action="accept">就做这餐</button>
               <button class="secondary-action" data-action="draw">换${meal.label}</button>
-              <div class="ticket-actions-secondary">
-                <button class="ghost-action" data-action="not-fit">这餐不合适</button>
-                <button class="ghost-action" data-action="too-hard">这餐太麻烦</button>
-              </div>
             </div>
             <div class="scoped-feedback">${state.feedback}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderConfirmed() {
+      const meal = mealConfig[state.selected];
+      const ticket = state.tickets[state.selected];
+      return `
+        <div class="screen-inner">
+          <div class="top-actions">
+            <span class="meal-kicker">${meal.label} · 已确认</span>
+          </div>
+          <div class="screen-head">
+            <h1>这餐定了</h1>
+            <p class="subtitle">今日${meal.label}已经确认，可以回到今日页继续处理其他餐。</p>
+          </div>
+          <div class="meal-ticket">
+            <h2>${ticket.title}</h2>
+            <p class="subtitle">${meal.template} · 预计 ${ticket.time}</p>
+            <div class="dish-list">
+              ${ticket.dishes.map((dish) => `
+                <div class="dish-row">
+                  <span class="dish-icon">${dish.role.slice(0, 1)}</span>
+                  <span>
+                    <span class="dish-role">${dish.role}</span>
+                    <span class="dish-name">${dish.name}</span>
+                  </span>
+                  <span aria-hidden="true"></span>
+                </div>
+              `).join("")}
+            </div>
+            <div class="reason-row">
+              <span class="reason">已确认</span>
+              <span class="reason">只记录${meal.label}</span>
+              <span class="reason">返回后可选其他餐</span>
+            </div>
+            <div class="ticket-actions">
+              <button class="primary-action" data-action="home">返回今日页</button>
+            </div>
           </div>
         </div>
       `;
@@ -779,7 +822,11 @@
     function selectMeal(mealKey) {
       state.selected = mealKey;
       state.feedback = "";
-      state.step = state.tickets[mealKey] ? "ticket" : "context";
+      if (state.status[mealKey] === "已确认" && state.tickets[mealKey]) {
+        state.step = "confirmed";
+      } else {
+        state.step = state.tickets[mealKey] ? "ticket" : "context";
+      }
       render();
     }
 
@@ -827,19 +874,10 @@
 
     function acceptMeal() {
       const mealKey = state.selected;
-      if (!mealKey) return;
+      if (!mealKey || !state.tickets[mealKey]) return;
       state.status[mealKey] = "已确认";
       state.feedback = "这餐已确认，后续会进入历史记录。";
-      render();
-    }
-
-    function markTicketFeedback(type) {
-      if (type === "not-fit") {
-        state.feedback = "已记录：这餐不合适。下次会降低相似整餐组合。";
-      }
-      if (type === "too-hard") {
-        state.feedback = "已记录：这餐太麻烦。下次会降低高步骤或高时长组合。";
-      }
+      state.step = "confirmed";
       render();
     }
 
@@ -853,8 +891,6 @@
       if (action === "draw") drawMeal();
       if (action === "change-slot") changeSlot(Number(target.dataset.index));
       if (action === "accept") acceptMeal();
-      if (action === "not-fit") markTicketFeedback("not-fit");
-      if (action === "too-hard") markTicketFeedback("too-hard");
     });
 
     render();
