@@ -175,14 +175,94 @@ function renderConfig(state) {
     </div>
     <header class="screen-head">
       <h1>偏好配置</h1>
-      <p class="subtitle">预设选项 + 其他输入，先保留轻量配置。</p>
+      <p class="subtitle">预设选项 + 其他输入，所有配置都先尽量选择，不合适再填写其他。</p>
     </header>
-    <section class="ticket-card">
-      <h2>已启用餐次</h2>
-      <p class="subtitle">${state.profile.enabledMeals.map((mealType) => mealLabels[mealType]).join(" / ")}</p>
-      <button class="primary-action big-action" data-action="home">保存配置</button>
-    </section>
+    <form class="config-form" data-config-form>
+      <section class="ticket-card config-section">
+        <h2>要解决的餐次</h2>
+        <div class="choice-grid">
+          ${Object.entries(mealLabels)
+            .map(
+              ([mealType, label]) => `
+                <label class="choice-chip">
+                  <input type="checkbox" name="enabledMeals" value="${mealType}" ${state.profile.enabledMeals.includes(mealType) ? "checked" : ""}>
+                  <span>${label}</span>
+                </label>
+              `
+            )
+            .join("")}
+        </div>
+      </section>
+      <section class="ticket-card config-section">
+        <h2>做饭时间</h2>
+        <div class="time-grid">
+          ${Object.entries(mealLabels)
+            .map(
+              ([mealType, label]) => `
+                <label>
+                  <span>${label}</span>
+                  <input type="number" name="time-${mealType}" min="5" max="90" value="${state.profile.defaultMaxMinutesByMeal[mealType]}">
+                </label>
+              `
+            )
+            .join("")}
+        </div>
+      </section>
+      <section class="ticket-card config-section">
+        <h2>忌口和过敏</h2>
+        <div class="choice-grid">
+          ${["鸡蛋", "牛奶", "虾", "大豆"]
+            .map(
+              (item) => `
+                <label class="choice-chip">
+                  <input type="checkbox" name="allergies" value="${item}" ${state.profile.allergies.includes(item) ? "checked" : ""}>
+                  <span>${item}</span>
+                </label>
+              `
+            )
+            .join("")}
+        </div>
+        <label class="other-input">
+          <span>其他</span>
+          <input type="text" name="avoidOther" value="${escapeHtml(state.profile.otherInputs[0]?.text || "")}" placeholder="例如：不要太油">
+        </label>
+      </section>
+      <section class="ticket-card config-section">
+        <h2>家庭餐型</h2>
+        <div class="choice-grid">
+          ${["一碗搞定", "一荤一素", "一荤一素一汤", "多人餐", "其他"]
+            .map(
+              (item, index) => `
+                <label class="choice-chip">
+                  <input type="radio" name="templatePreset" value="${item}" ${index === 1 ? "checked" : ""}>
+                  <span>${item}</span>
+                </label>
+              `
+            )
+            .join("")}
+        </div>
+      </section>
+      <button type="button" class="primary-action big-action" data-action="saveProfileForm">保存配置</button>
+    </form>
   `);
+}
+
+function readProfileForm(root, state) {
+  const form = root.querySelector("[data-config-form]");
+  const enabledMeals = [...form.querySelectorAll('input[name="enabledMeals"]:checked')].map((input) => input.value);
+  const allergies = [...form.querySelectorAll('input[name="allergies"]:checked')].map((input) => input.value);
+  const otherText = form.querySelector('input[name="avoidOther"]').value.trim();
+  return {
+    ...state.profile,
+    enabledMeals: enabledMeals.length ? enabledMeals : state.profile.enabledMeals,
+    allergies,
+    defaultMaxMinutesByMeal: {
+      breakfast: Number(form.querySelector('input[name="time-breakfast"]').value),
+      lunch: Number(form.querySelector('input[name="time-lunch"]').value),
+      dinner: Number(form.querySelector('input[name="time-dinner"]').value)
+    },
+    otherInputs: otherText ? [{ field: "avoidItems", text: otherText, normalizedTags: [] }] : []
+  };
 }
 
 export function renderApp(state) {
@@ -210,6 +290,7 @@ export function bindApp(root, initialState, dispatch, save) {
     if (action === "replaceSlot") state = dispatch(state, { type: "replaceSlot", slotId: target.dataset.slotId });
     if (action === "confirmMeal") state = dispatch(state, { type: "confirmMeal" });
     if (action === "openConfig") state = dispatch(state, { type: "openConfig" });
+    if (action === "saveProfileForm") state = dispatch(state, { type: "saveProfile", profile: readProfileForm(root, state) });
     save(state);
     render();
   });

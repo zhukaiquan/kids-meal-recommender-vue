@@ -33,3 +33,17 @@ test("confirmed page renders one return action and no reroll action", () => {
   assert.match(html, /返回今日页/);
   assert.doesNotMatch(html, /换早餐/);
 });
+
+test("config page renders preset choices and other input controls", () => {
+  const config = dispatchAction(createInitialState("2026-07-07"), { type: "openConfig" });
+  const html = renderApp(config);
+  assert.match(html, /预设选项 \+ 其他/);
+  assert.match(html, /name="enabledMeals"/);
+  assert.match(html, /早餐/);
+  assert.match(html, /午餐/);
+  assert.match(html, /晚餐/);
+  assert.match(html, /一碗搞定/);
+  assert.match(html, /一荤一素/);
+  assert.match(html, /其他/);
+  assert.match(html, /保存配置/);
+});

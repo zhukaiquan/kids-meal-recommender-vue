@@ -171,6 +171,64 @@ h2 {
   box-shadow: 0 18px 34px rgba(83, 50, 18, 0.1);
 }
 
+.config-form,
+.time-grid,
+.choice-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.config-section + .config-section {
+  margin-top: 12px;
+}
+
+.choice-grid {
+  grid-template-columns: repeat(auto-fit, minmax(116px, 1fr));
+  margin-top: 14px;
+}
+
+.choice-chip {
+  min-height: 44px;
+  border: 1px solid rgba(45, 125, 91, 0.16);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.68);
+  color: var(--green);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  font-weight: 900;
+}
+
+.time-grid {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  margin-top: 14px;
+}
+
+.time-grid label,
+.other-input {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 850;
+}
+
+.time-grid input,
+.other-input input {
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0 12px;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.74);
+  font: inherit;
+}
+
+.other-input {
+  margin-top: 14px;
+}
+
 .tilted {
   transform: rotate(-0.5deg);
 }

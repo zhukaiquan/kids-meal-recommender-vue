@@ -29,3 +29,17 @@ test("confirmMeal enters confirmation page and records history", () => {
   assert.equal(confirmed.status.dinner, "confirmed");
   assert.equal(confirmed.history.length, 1);
 });
+
+test("saveProfile stores other input and meal time limits", () => {
+  const state = createInitialState("2026-07-07");
+  const next = dispatchAction(state, {
+    type: "saveProfile",
+    profile: {
+      ...state.profile,
+      defaultMaxMinutesByMeal: { breakfast: 12, lunch: 25, dinner: 40 },
+      otherInputs: [{ field: "avoidItems", text: "不要太油", normalizedTags: ["少油"] }]
+    }
+  });
+  assert.equal(next.profile.defaultMaxMinutesByMeal.dinner, 40);
+  assert.equal(next.profile.otherInputs[0].text, "不要太油");
+});
