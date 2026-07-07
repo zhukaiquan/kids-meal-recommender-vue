@@ -1,0 +1,218 @@
+const mealLabels = {
+  breakfast: "早餐",
+  lunch: "午餐",
+  dinner: "晚餐"
+};
+
+const statusLabels = {
+  pending: "待抽",
+  generated: "已生成",
+  confirmed: "已确认"
+};
+
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function getMealTemplate(state, mealType) {
+  return state.templates.find((template) => template.mealTypes.includes(mealType));
+}
+
+function renderShell(content) {
+  return `<div class="screen-inner">${content}</div>`;
+}
+
+function renderToday(state) {
+  return renderShell(`
+    <header class="screen-head">
+      <p class="eyebrow">智能饭票抽签机</p>
+      <h1>今天先解决哪一餐？</h1>
+      <p class="subtitle">先选早餐、午餐或晚餐，再抽这一餐的饭票。</p>
+    </header>
+    <div class="meal-grid">
+      ${state.profile.enabledMeals
+        .map((mealType) => {
+          const template = getMealTemplate(state, mealType);
+          const action = state.status[mealType] === "confirmed" ? "已定" : state.tickets[mealType] ? "看这餐" : `选${mealLabels[mealType]}`;
+          return `
+            <button class="meal-card ${mealType}" data-action="selectMeal" data-meal-type="${mealType}">
+              <span class="meal-symbol">${mealLabels[mealType].slice(0, 1)}</span>
+              <span class="meal-copy">
+                <strong>${mealLabels[mealType]}</strong>
+                <span>${template?.name || "默认模板"} · ${template?.maxMinutes || state.profile.defaultMaxMinutesByMeal[mealType]} 分钟内</span>
+                <span>状态：${statusLabels[state.status[mealType]]}</span>
+              </span>
+              <span class="meal-action">${action}</span>
+            </button>
+          `;
+        })
+        .join("")}
+    </div>
+    <button class="text-action config-link" data-action="openConfig">调整偏好</button>
+  `);
+}
+
+function renderMealContext(state) {
+  const mealType = state.selectedMeal;
+  const template = getMealTemplate(state, mealType);
+  return renderShell(`
+    <div class="top-actions">
+      <button class="back-button" data-action="home">返回今日页</button>
+      <span class="meal-kicker">${mealLabels[mealType]} · ${template.maxMinutes} 分钟内</span>
+    </div>
+    <header class="screen-head">
+      <h1>${mealLabels[mealType]}</h1>
+      <p class="subtitle">先看这餐的默认结构，再决定要不要抽这餐。</p>
+    </header>
+    <section class="ticket-card tilted">
+      <h2>${escapeHtml(template.name)}</h2>
+      <p class="subtitle">这只是当前餐次的模板，不会同时生成其他餐。</p>
+      <div class="slot-list">
+        ${template.slots
+          .map(
+            (slot) => `
+              <div class="slot-row">
+                <span class="slot-icon">${escapeHtml(slot.label.slice(0, 1))}</span>
+                <span>
+                  <span class="slot-role">${escapeHtml(slot.label)}</span>
+                  <strong>${slot.required ? "必选" : "可选"}</strong>
+                </span>
+              </div>
+            `
+          )
+          .join("")}
+      </div>
+      <button class="primary-action big-action" data-action="drawMeal">抽${mealLabels[mealType]}</button>
+    </section>
+  `);
+}
+
+function renderTicket(state) {
+  const mealType = state.selectedMeal;
+  const ticket = state.tickets[mealType];
+  return renderShell(`
+    <div class="top-actions">
+      <button class="back-button" data-action="home">返回今日页</button>
+      <button class="text-action" data-action="showContext">查看${mealLabels[mealType]}模板</button>
+    </div>
+    <header class="screen-head">
+      <h1>今日${mealLabels[mealType]}</h1>
+      <p class="subtitle">${escapeHtml(ticket.title)} · 预计 ${ticket.estimatedMinutes} 分钟</p>
+    </header>
+    <section class="ticket-card">
+      <h2>${escapeHtml(ticket.title)}</h2>
+      <p class="subtitle">这张饭票只属于当前这餐。</p>
+      <div class="slot-list">
+        ${ticket.dishes
+          .map(
+            (dish) => `
+              <div class="slot-row">
+                <span class="slot-icon">${escapeHtml(dish.slotLabel.slice(0, 1))}</span>
+                <span>
+                  <span class="slot-role">${escapeHtml(dish.slotLabel)}</span>
+                  <strong>${escapeHtml(dish.recipeName)}</strong>
+                </span>
+                <button class="change-action" data-action="replaceSlot" data-slot-id="${escapeHtml(dish.slotId)}">换这个</button>
+              </div>
+            `
+          )
+          .join("")}
+      </div>
+      <div class="reason-row">
+        ${ticket.reasons.map((reason) => `<span>${escapeHtml(reason)}</span>`).join("")}
+      </div>
+      <div class="ticket-actions">
+        <button class="primary-action" data-action="confirmMeal">就做这餐</button>
+        <button class="secondary-action" data-action="rerollMeal">换${mealLabels[mealType]}</button>
+      </div>
+    </section>
+  `);
+}
+
+function renderConfirmed(state) {
+  const mealType = state.selectedMeal;
+  const ticket = state.tickets[mealType];
+  return renderShell(`
+    <div class="top-actions">
+      <span class="meal-kicker">${mealLabels[mealType]} · 已确认</span>
+    </div>
+    <header class="screen-head">
+      <h1>这餐定了</h1>
+      <p class="subtitle">今日${mealLabels[mealType]}已经确认，可以回到今日页继续处理其他餐。</p>
+    </header>
+    <section class="ticket-card">
+      <h2>${escapeHtml(ticket.title)}</h2>
+      <div class="slot-list">
+        ${ticket.dishes
+          .map(
+            (dish) => `
+              <div class="slot-row locked">
+                <span class="slot-icon">${escapeHtml(dish.slotLabel.slice(0, 1))}</span>
+                <span>
+                  <span class="slot-role">${escapeHtml(dish.slotLabel)}</span>
+                  <strong>${escapeHtml(dish.recipeName)}</strong>
+                </span>
+              </div>
+            `
+          )
+          .join("")}
+      </div>
+      <div class="ticket-actions">
+        <button class="primary-action" data-action="home">返回今日页</button>
+      </div>
+    </section>
+  `);
+}
+
+function renderConfig(state) {
+  return renderShell(`
+    <div class="top-actions">
+      <button class="back-button" data-action="home">返回今日页</button>
+    </div>
+    <header class="screen-head">
+      <h1>偏好配置</h1>
+      <p class="subtitle">预设选项 + 其他输入，先保留轻量配置。</p>
+    </header>
+    <section class="ticket-card">
+      <h2>已启用餐次</h2>
+      <p class="subtitle">${state.profile.enabledMeals.map((mealType) => mealLabels[mealType]).join(" / ")}</p>
+      <button class="primary-action big-action" data-action="home">保存配置</button>
+    </section>
+  `);
+}
+
+export function renderApp(state) {
+  if (state.page === "mealContext") return renderMealContext(state);
+  if (state.page === "mealTicket") return renderTicket(state);
+  if (state.page === "mealConfirmed") return renderConfirmed(state);
+  if (state.page === "config") return renderConfig(state);
+  return renderToday(state);
+}
+
+export function bindApp(root, initialState, dispatch, save) {
+  let state = initialState;
+  function render() {
+    root.innerHTML = renderApp(state);
+  }
+  root.addEventListener("click", (event) => {
+    const target = event.target.closest("[data-action]");
+    if (!target) return;
+    const action = target.dataset.action;
+    if (action === "selectMeal") state = dispatch(state, { type: "selectMeal", mealType: target.dataset.mealType });
+    if (action === "home") state = dispatch(state, { type: "home" });
+    if (action === "showContext") state = dispatch(state, { type: "showContext" });
+    if (action === "drawMeal") state = dispatch(state, { type: "drawMeal" });
+    if (action === "rerollMeal") state = dispatch(state, { type: "rerollMeal" });
+    if (action === "replaceSlot") state = dispatch(state, { type: "replaceSlot", slotId: target.dataset.slotId });
+    if (action === "confirmMeal") state = dispatch(state, { type: "confirmMeal" });
+    if (action === "openConfig") state = dispatch(state, { type: "openConfig" });
+    save(state);
+    render();
+  });
+  render();
+  return () => state;
+}

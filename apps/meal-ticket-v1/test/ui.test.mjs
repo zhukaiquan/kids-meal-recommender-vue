@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createInitialState, dispatchAction } from "../src/app-state.js";
+import { renderApp } from "../src/ui.js";
+
+test("today page renders meal choices and not all meal tickets", () => {
+  const html = renderApp(createInitialState("2026-07-07"));
+  assert.match(html, /今天先解决哪一餐/);
+  assert.match(html, /早餐/);
+  assert.match(html, /午餐/);
+  assert.match(html, /晚餐/);
+  assert.doesNotMatch(html, /今日早餐[\s\S]*今日午餐[\s\S]*今日晚餐/);
+});
+
+test("ticket page exposes only confirm and whole-meal reroll as meal actions", () => {
+  const selected = dispatchAction(createInitialState("2026-07-07"), { type: "selectMeal", mealType: "breakfast" });
+  const generated = dispatchAction(selected, { type: "drawMeal" });
+  const html = renderApp(generated);
+  assert.match(html, /就做这餐/);
+  assert.match(html, /换早餐/);
+  assert.doesNotMatch(html, /这餐不合适/);
+  assert.doesNotMatch(html, /这餐太麻烦/);
+  assert.doesNotMatch(html, />做过了</);
+  assert.doesNotMatch(html, />不喜欢</);
+});
+
+test("confirmed page renders one return action and no reroll action", () => {
+  const selected = dispatchAction(createInitialState("2026-07-07"), { type: "selectMeal", mealType: "breakfast" });
+  const generated = dispatchAction(selected, { type: "drawMeal" });
+  const confirmed = dispatchAction(generated, { type: "confirmMeal", now: "2026-07-07T12:00:00.000Z" });
+  const html = renderApp(confirmed);
+  assert.match(html, /这餐定了/);
+  assert.match(html, /返回今日页/);
+  assert.doesNotMatch(html, /换早餐/);
+});

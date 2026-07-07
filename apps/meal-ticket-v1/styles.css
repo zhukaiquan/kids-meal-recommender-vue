@@ -2,6 +2,9 @@
   --ink: #2d2117;
   --muted: #7b6650;
   --green: #2d7d5b;
+  --green-soft: #dff2e6;
+  --sun: #ffd37a;
+  --blue: #d9eefb;
   --paper: rgba(255, 255, 255, 0.82);
   --line: rgba(121, 81, 42, 0.18);
 }
@@ -35,4 +38,244 @@ button {
   background: var(--paper);
   box-shadow: 0 22px 48px rgba(83, 50, 18, 0.12);
   overflow: hidden;
+}
+
+.screen-inner {
+  min-height: calc(100vh - 48px);
+  padding: 24px;
+  background: linear-gradient(180deg, rgba(255, 247, 227, 0.72), rgba(248, 255, 242, 0.68));
+}
+
+.screen-head {
+  margin-bottom: 20px;
+}
+
+.eyebrow,
+.subtitle {
+  color: var(--muted);
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 34px;
+  line-height: 1.08;
+}
+
+h2 {
+  font-size: 26px;
+  line-height: 1.12;
+}
+
+.subtitle {
+  margin-top: 8px;
+  line-height: 1.5;
+}
+
+.meal-grid,
+.slot-list {
+  display: grid;
+  gap: 12px;
+}
+
+.meal-card,
+.slot-row,
+.ticket-card {
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.meal-card {
+  width: 100%;
+  border-radius: 20px;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: 58px 1fr auto;
+  gap: 14px;
+  align-items: center;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.meal-symbol,
+.slot-icon {
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  font-weight: 950;
+}
+
+.meal-symbol {
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+  background: var(--sun);
+}
+
+.lunch .meal-symbol {
+  background: var(--blue);
+}
+
+.dinner .meal-symbol {
+  background: var(--green-soft);
+}
+
+.meal-copy {
+  display: grid;
+  gap: 4px;
+}
+
+.meal-copy span,
+.slot-role {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.meal-action,
+.meal-kicker,
+.reason-row span {
+  border-radius: 999px;
+  padding: 8px 10px;
+  background: rgba(45, 125, 91, 0.1);
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 950;
+}
+
+.config-link {
+  margin-top: 16px;
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.ticket-card {
+  border-radius: 24px;
+  padding: 20px;
+  box-shadow: 0 18px 34px rgba(83, 50, 18, 0.1);
+}
+
+.tilted {
+  transform: rotate(-0.5deg);
+}
+
+.slot-list {
+  margin-top: 16px;
+}
+
+.slot-row {
+  border-radius: 16px;
+  padding: 10px;
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  gap: 11px;
+  align-items: center;
+}
+
+.slot-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--sun);
+}
+
+.reason-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 15px;
+}
+
+.ticket-actions {
+  display: grid;
+  gap: 9px;
+  margin-top: 16px;
+}
+
+.primary-action,
+.secondary-action,
+.text-action,
+.back-button,
+.change-action {
+  min-height: 42px;
+  border-radius: 999px;
+  padding: 0 16px;
+  font-weight: 950;
+  cursor: pointer;
+}
+
+.primary-action {
+  border: 0;
+  background: var(--green);
+  color: #fff;
+}
+
+.secondary-action,
+.text-action,
+.back-button {
+  border: 1px solid rgba(45, 125, 91, 0.18);
+  background: #fff;
+  color: var(--green);
+}
+
+.change-action {
+  min-height: 34px;
+  border: 0;
+  background: rgba(45, 125, 91, 0.1);
+  color: var(--green);
+  font-size: 12px;
+}
+
+.big-action {
+  width: 100%;
+  margin-top: 18px;
+}
+
+@media (max-width: 640px) {
+  .app-shell {
+    width: min(100vw - 20px, 480px);
+    padding-top: 16px;
+  }
+
+  .screen-inner {
+    padding: 18px;
+  }
+
+  h1 {
+    font-size: 29px;
+  }
+
+  .meal-card {
+    grid-template-columns: 52px 1fr;
+  }
+
+  .meal-action {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .slot-row {
+    grid-template-columns: 40px 1fr;
+  }
+
+  .change-action {
+    grid-column: 2;
+    justify-self: start;
+  }
 }
