@@ -7,7 +7,7 @@ import {
   recipes,
   templates,
   validateSeedData
-} from "../src/seed-data.js";
+} from "../src/seed-data.ts";
 
 test("seed data exposes the three supported meal types in display order", () => {
   assert.deepEqual(mealTypes.map((meal) => meal.key), ["breakfast", "lunch", "dinner"]);

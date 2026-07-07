@@ -1,36 +1,38 @@
-const mealLabels = {
-  breakfast: "早餐",
-  lunch: "午餐",
-  dinner: "晚餐"
-};
+import type { Action, MealState, MealStatus, MealType } from './types'
 
-const statusLabels = {
-  pending: "待抽",
-  generated: "已生成",
-  confirmed: "已确认"
-};
-
-function escapeHtml(value) {
-  return String(value)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
+const mealLabels: Record<MealType, string> = {
+  breakfast: '早餐',
+  lunch: '午餐',
+  dinner: '晚餐'
 }
 
-function getMealTemplate(state, mealType) {
-  const defaultTemplateId = state.profile.defaultTemplateByMeal?.[mealType];
+const statusLabels: Record<MealStatus, string> = {
+  pending: '待抽',
+  generated: '已生成',
+  confirmed: '已确认'
+}
+
+export function escapeHtml(value: unknown): string {
+  return String(value)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+}
+
+function getMealTemplate(state: MealState, mealType: MealType) {
+  const defaultTemplateId = state.profile.defaultTemplateByMeal?.[mealType]
   return (
     state.templates.find((template) => template.id === defaultTemplateId && template.mealTypes.includes(mealType)) ||
     state.templates.find((template) => template.mealTypes.includes(mealType))
-  );
+  )
 }
 
-function renderShell(content) {
-  return `<div class="screen-inner">${content}</div>`;
+function renderShell(content: string): string {
+  return `<div class="screen-inner">${content}</div>`
 }
 
-function renderToday(state) {
+function renderToday(state: MealState): string {
   return renderShell(`
     <header class="screen-head">
       <p class="eyebrow">智能饭票抽签机</p>
@@ -40,29 +42,34 @@ function renderToday(state) {
     <div class="meal-grid">
       ${state.profile.enabledMeals
         .map((mealType) => {
-          const template = getMealTemplate(state, mealType);
-          const action = state.status[mealType] === "confirmed" ? "已定" : state.tickets[mealType] ? "看这餐" : `选${mealLabels[mealType]}`;
+          const template = getMealTemplate(state, mealType)
+          const action =
+            state.status[mealType] === 'confirmed'
+              ? '已定'
+              : state.tickets[mealType]
+                ? '看这餐'
+                : `选${mealLabels[mealType]}`
           return `
             <button class="meal-card ${mealType}" data-action="selectMeal" data-meal-type="${mealType}">
               <span class="meal-symbol">${mealLabels[mealType].slice(0, 1)}</span>
               <span class="meal-copy">
                 <strong>${mealLabels[mealType]}</strong>
-                <span>${template?.name || "默认模板"} · ${template?.maxMinutes || state.profile.defaultMaxMinutesByMeal[mealType]} 分钟内</span>
+                <span>${template?.name || '默认模板'} · ${template?.maxMinutes || state.profile.defaultMaxMinutesByMeal[mealType]} 分钟内</span>
                 <span>状态：${statusLabels[state.status[mealType]]}</span>
               </span>
               <span class="meal-action">${action}</span>
             </button>
-          `;
+          `
         })
-        .join("")}
+        .join('')}
     </div>
     <button class="text-action config-link" data-action="openConfig">调整偏好</button>
-  `);
+  `)
 }
 
-function renderMealContext(state) {
-  const mealType = state.selectedMeal;
-  const template = getMealTemplate(state, mealType);
+function renderMealContext(state: MealState): string {
+  const mealType = state.selectedMeal!
+  const template = getMealTemplate(state, mealType)!
   return renderShell(`
     <div class="top-actions">
       <button class="back-button" data-action="home">返回今日页</button>
@@ -83,21 +90,21 @@ function renderMealContext(state) {
                 <span class="slot-icon">${escapeHtml(slot.label.slice(0, 1))}</span>
                 <span>
                   <span class="slot-role">${escapeHtml(slot.label)}</span>
-                  <strong>${slot.required ? "必选" : "可选"}</strong>
+                  <strong>${slot.required ? '必选' : '可选'}</strong>
                 </span>
               </div>
             `
           )
-          .join("")}
+          .join('')}
       </div>
       <button class="primary-action big-action" data-action="drawMeal">抽${mealLabels[mealType]}</button>
     </section>
-  `);
+  `)
 }
 
-function renderTicket(state) {
-  const mealType = state.selectedMeal;
-  const ticket = state.tickets[mealType];
+function renderTicket(state: MealState): string {
+  const mealType = state.selectedMeal!
+  const ticket = state.tickets[mealType]!
   return renderShell(`
     <div class="top-actions">
       <button class="back-button" data-action="home">返回今日页</button>
@@ -124,22 +131,22 @@ function renderTicket(state) {
               </div>
             `
           )
-          .join("")}
+          .join('')}
       </div>
       <div class="reason-row">
-        ${ticket.reasons.map((reason) => `<span>${escapeHtml(reason)}</span>`).join("")}
+        ${ticket.reasons.map((reason) => `<span>${escapeHtml(reason)}</span>`).join('')}
       </div>
       <div class="ticket-actions">
         <button class="primary-action" data-action="confirmMeal">就做这餐</button>
         <button class="secondary-action" data-action="rerollMeal">换${mealLabels[mealType]}</button>
       </div>
     </section>
-  `);
+  `)
 }
 
-function renderConfirmed(state) {
-  const mealType = state.selectedMeal;
-  const ticket = state.tickets[mealType];
+function renderConfirmed(state: MealState): string {
+  const mealType = state.selectedMeal!
+  const ticket = state.tickets[mealType]!
   return renderShell(`
     <div class="top-actions">
       <span class="meal-kicker">${mealLabels[mealType]} · 已确认</span>
@@ -163,23 +170,23 @@ function renderConfirmed(state) {
               </div>
             `
           )
-          .join("")}
+          .join('')}
       </div>
       <div class="ticket-actions">
         <button class="primary-action" data-action="home">返回今日页</button>
       </div>
     </section>
-  `);
+  `)
 }
 
-function renderMealError(state) {
+function renderMealError(state: MealState): string {
   return renderShell(`
     <div class="top-actions">
       <button class="back-button" data-action="home">返回今日页</button>
     </div>
     <header class="screen-head">
       <h1>这餐暂时抽不出来</h1>
-      <p class="subtitle">${escapeHtml(state.errorMessage || "可选饭票太少了。你可以放宽时间或调整忌口。")}</p>
+      <p class="subtitle">${escapeHtml(state.errorMessage || '可选饭票太少了。你可以放宽时间或调整忌口。')}</p>
     </header>
     <section class="ticket-card">
       <h2>换个口子再抽</h2>
@@ -189,10 +196,10 @@ function renderMealError(state) {
         <button class="secondary-action" data-action="home">返回今日页</button>
       </div>
     </section>
-  `);
+  `)
 }
 
-function renderConfig(state) {
+function renderConfig(state: MealState): string {
   return renderShell(`
     <div class="top-actions">
       <button class="back-button" data-action="home">返回今日页</button>
@@ -209,12 +216,12 @@ function renderConfig(state) {
             .map(
               ([mealType, label]) => `
                 <label class="choice-chip">
-                  <input type="checkbox" name="enabledMeals" value="${mealType}" ${state.profile.enabledMeals.includes(mealType) ? "checked" : ""}>
+                  <input type="checkbox" name="enabledMeals" value="${mealType}" ${state.profile.enabledMeals.includes(mealType as MealType) ? 'checked' : ''}>
                   <span>${label}</span>
                 </label>
               `
             )
-            .join("")}
+            .join('')}
         </div>
       </section>
       <section class="ticket-card config-section">
@@ -225,30 +232,30 @@ function renderConfig(state) {
               ([mealType, label]) => `
                 <label>
                   <span>${label}</span>
-                  <input type="number" name="time-${mealType}" min="5" max="90" value="${state.profile.defaultMaxMinutesByMeal[mealType]}">
+                  <input type="number" name="time-${mealType}" min="5" max="90" value="${state.profile.defaultMaxMinutesByMeal[mealType as MealType]}">
                 </label>
               `
             )
-            .join("")}
+            .join('')}
         </div>
       </section>
       <section class="ticket-card config-section">
         <h2>忌口和过敏</h2>
         <div class="choice-grid">
-          ${["鸡蛋", "牛奶", "虾", "大豆"]
+          ${['鸡蛋', '牛奶', '虾', '大豆']
             .map(
               (item) => `
                 <label class="choice-chip">
-                  <input type="checkbox" name="allergies" value="${item}" ${state.profile.allergies.includes(item) ? "checked" : ""}>
+                  <input type="checkbox" name="allergies" value="${item}" ${state.profile.allergies.includes(item) ? 'checked' : ''}>
                   <span>${item}</span>
                 </label>
               `
             )
-            .join("")}
+            .join('')}
         </div>
         <label class="other-input">
           <span>其他</span>
-          <input type="text" name="avoidOther" value="${escapeHtml(state.profile.otherInputs[0]?.text || "")}" placeholder="例如：不要太油">
+          <input type="text" name="avoidOther" value="${escapeHtml(state.profile.otherInputs[0]?.text || '')}" placeholder="例如：不要太油">
         </label>
       </section>
       <section class="ticket-card config-section">
@@ -261,81 +268,92 @@ function renderConfig(state) {
                   <span>${label}</span>
                   <select name="template-${mealType}">
                     ${state.templates
-                      .filter((template) => template.mealTypes.includes(mealType))
+                      .filter((template) => template.mealTypes.includes(mealType as MealType))
                       .map(
                         (template) => `
-                          <option value="${escapeHtml(template.id)}" ${getMealTemplate(state, mealType)?.id === template.id ? "selected" : ""}>
+                          <option value="${escapeHtml(template.id)}" ${getMealTemplate(state, mealType as MealType)?.id === template.id ? 'selected' : ''}>
                             ${escapeHtml(template.name)}
                           </option>
                         `
                       )
-                      .join("")}
+                      .join('')}
                     <option value="other" disabled>其他</option>
                   </select>
                 </label>
               `
             )
-            .join("")}
+            .join('')}
         </div>
       </section>
       <button type="button" class="primary-action big-action" data-action="saveProfileForm">保存配置</button>
     </form>
-  `);
+  `)
 }
 
-function readProfileForm(root, state) {
-  const form = root.querySelector("[data-config-form]");
-  const enabledMeals = [...form.querySelectorAll('input[name="enabledMeals"]:checked')].map((input) => input.value);
-  const allergies = [...form.querySelectorAll('input[name="allergies"]:checked')].map((input) => input.value);
-  const otherText = form.querySelector('input[name="avoidOther"]').value.trim();
+function readProfileForm(root: HTMLElement, state: MealState) {
+  const form = root.querySelector('[data-config-form]') as HTMLFormElement
+  const enabledMeals = [...form.querySelectorAll('input[name="enabledMeals"]:checked')].map((input) => (input as HTMLInputElement).value) as MealType[]
+  const allergies = [...form.querySelectorAll('input[name="allergies"]:checked')].map((input) => (input as HTMLInputElement).value)
+  const otherText = (form.querySelector('input[name="avoidOther"]') as HTMLInputElement).value.trim()
   return {
     ...state.profile,
     enabledMeals: enabledMeals.length ? enabledMeals : state.profile.enabledMeals,
     allergies,
     defaultMaxMinutesByMeal: {
-      breakfast: Number(form.querySelector('input[name="time-breakfast"]').value),
-      lunch: Number(form.querySelector('input[name="time-lunch"]').value),
-      dinner: Number(form.querySelector('input[name="time-dinner"]').value)
+      breakfast: Number((form.querySelector('input[name="time-breakfast"]') as HTMLInputElement).value),
+      lunch: Number((form.querySelector('input[name="time-lunch"]') as HTMLInputElement).value),
+      dinner: Number((form.querySelector('input[name="time-dinner"]') as HTMLInputElement).value)
     },
     defaultTemplateByMeal: {
-      breakfast: form.querySelector('select[name="template-breakfast"]').value,
-      lunch: form.querySelector('select[name="template-lunch"]').value,
-      dinner: form.querySelector('select[name="template-dinner"]').value
+      breakfast: (form.querySelector('select[name="template-breakfast"]') as HTMLSelectElement).value,
+      lunch: (form.querySelector('select[name="template-lunch"]') as HTMLSelectElement).value,
+      dinner: (form.querySelector('select[name="template-dinner"]') as HTMLSelectElement).value
     },
-    otherInputs: otherText ? [{ field: "avoidItems", text: otherText, normalizedTags: [] }] : []
-  };
-}
-
-export function renderApp(state) {
-  if (state.page === "mealContext") return renderMealContext(state);
-  if (state.page === "mealTicket") return renderTicket(state);
-  if (state.page === "mealConfirmed") return renderConfirmed(state);
-  if (state.page === "config") return renderConfig(state);
-  if (state.page === "mealError") return renderMealError(state);
-  return renderToday(state);
-}
-
-export function bindApp(root, initialState, dispatch, save) {
-  let state = initialState;
-  function render() {
-    root.innerHTML = renderApp(state);
+    otherInputs: otherText ? [{ field: 'avoidItems', text: otherText, normalizedTags: [] }] : []
   }
-  root.addEventListener("click", (event) => {
-    const target = event.target.closest("[data-action]");
-    if (!target) return;
-    const action = target.dataset.action;
-    if (action === "selectMeal") state = dispatch(state, { type: "selectMeal", mealType: target.dataset.mealType });
-    if (action === "home") state = dispatch(state, { type: "home" });
-    if (action === "showContext") state = dispatch(state, { type: "showContext" });
-    if (action === "drawMeal") state = dispatch(state, { type: "drawMeal" });
-    if (action === "rerollMeal") state = dispatch(state, { type: "rerollMeal" });
-    if (action === "replaceSlot") state = dispatch(state, { type: "replaceSlot", slotId: target.dataset.slotId });
-    if (action === "confirmMeal") state = dispatch(state, { type: "confirmMeal" });
-    if (action === "openConfig") state = dispatch(state, { type: "openConfig" });
-    if (action === "saveProfileForm") state = dispatch(state, { type: "saveProfile", profile: readProfileForm(root, state) });
-    save(state);
-    render();
-  });
-  render();
-  return () => state;
+}
+
+export function renderApp(state: MealState): string {
+  if (state.page === 'mealContext') return renderMealContext(state)
+  if (state.page === 'mealTicket') return renderTicket(state)
+  if (state.page === 'mealConfirmed') return renderConfirmed(state)
+  if (state.page === 'config') return renderConfig(state)
+  if (state.page === 'mealError') return renderMealError(state)
+  return renderToday(state)
+}
+
+export type Dispatch = (state: MealState, action: Action) => MealState
+export type SaveState = (state: MealState) => void
+
+export function bindApp(
+  root: HTMLElement,
+  initialState: MealState,
+  dispatch: Dispatch,
+  save: SaveState
+): () => MealState {
+  let state = initialState
+  function render() {
+    root.innerHTML = renderApp(state)
+  }
+  root.addEventListener('click', (event) => {
+    const target = (event.target as HTMLElement).closest('[data-action]') as HTMLElement | null
+    if (!target) return
+    const action = target.dataset.action
+    if (action === 'selectMeal')
+      state = dispatch(state, { type: 'selectMeal', mealType: target.dataset.mealType as MealType })
+    if (action === 'home') state = dispatch(state, { type: 'home' })
+    if (action === 'showContext') state = dispatch(state, { type: 'showContext' })
+    if (action === 'drawMeal') state = dispatch(state, { type: 'drawMeal' })
+    if (action === 'rerollMeal') state = dispatch(state, { type: 'rerollMeal' })
+    if (action === 'replaceSlot')
+      state = dispatch(state, { type: 'replaceSlot', slotId: target.dataset.slotId as string })
+    if (action === 'confirmMeal') state = dispatch(state, { type: 'confirmMeal' })
+    if (action === 'openConfig') state = dispatch(state, { type: 'openConfig' })
+    if (action === 'saveProfileForm')
+      state = dispatch(state, { type: 'saveProfile', profile: readProfileForm(root, state) })
+    save(state)
+    render()
+  })
+  render()
+  return () => state
 }

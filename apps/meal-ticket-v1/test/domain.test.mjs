@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { defaultProfile, recipes, templates } from "../src/seed-data.js";
+import { defaultProfile, recipes, templates } from "../src/seed-data.ts";
 import {
   generateMealTicket,
   replaceTicketSlot,
   rerollMealTicket,
   toHistoryRecord
-} from "../src/domain.js";
+} from "../src/domain.ts";
 
 const baseInput = {
   date: "2026-07-07",

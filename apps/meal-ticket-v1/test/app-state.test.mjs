@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createInitialState, dispatchAction } from "../src/app-state.js";
-import { EVENTS_STORAGE_KEY } from "../src/analytics.js";
-import { safeParseState, saveState, STATE_STORAGE_KEY } from "../src/store.js";
+import { createInitialState, dispatchAction } from "../src/app-state.ts";
+import { EVENTS_STORAGE_KEY } from "../src/analytics.ts";
+import { safeParseState, saveState, STATE_STORAGE_KEY } from "../src/store.ts";
 
 test("selectMeal enters context without generating other meals", () => {
   const state = createInitialState("2026-07-07");

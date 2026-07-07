@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createInitialState, dispatchAction } from "../src/app-state.js";
-import { renderApp } from "../src/ui.js";
+import { createInitialState, dispatchAction } from "../src/app-state.ts";
+import { renderApp } from "../src/ui.ts";
 
 test("today page renders meal choices and not all meal tickets", () => {
   const html = renderApp(createInitialState("2026-07-07"));
