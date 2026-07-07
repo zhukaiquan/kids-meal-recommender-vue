@@ -39,6 +39,19 @@ test("generateMealTicket avoids confirmed dish names from the previous 7 days", 
   assert(second.dishes.every((dish) => !firstNames.has(dish.recipeName)));
 });
 
+test("generateMealTicket uses the configured default template for the selected meal", () => {
+  const profile = {
+    ...defaultProfile,
+    defaultTemplateByMeal: {
+      ...defaultProfile.defaultTemplateByMeal,
+      dinner: "tpl-dinner-soup"
+    }
+  };
+  const ticket = generateMealTicket({ ...baseInput, profile, mealType: "dinner" });
+  assert.equal(ticket.templateId, "tpl-dinner-soup");
+  assert.equal(ticket.dishes.length, 3);
+});
+
 test("rerollMealTicket changes the whole current ticket and increments reroll count", () => {
   const first = generateMealTicket({ ...baseInput, mealType: "lunch" });
   const second = rerollMealTicket({ ...baseInput, mealType: "lunch", previousTicket: first });

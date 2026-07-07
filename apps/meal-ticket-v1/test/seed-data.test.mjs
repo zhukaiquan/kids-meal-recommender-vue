@@ -19,6 +19,9 @@ test("default profile enables all V1 meal types with meal-specific time limits",
   assert.equal(defaultProfile.defaultMaxMinutesByMeal.breakfast, 15);
   assert.equal(defaultProfile.defaultMaxMinutesByMeal.lunch, 30);
   assert.equal(defaultProfile.defaultMaxMinutesByMeal.dinner, 45);
+  assert.equal(defaultProfile.defaultTemplateByMeal.breakfast, "tpl-breakfast-two");
+  assert.equal(defaultProfile.defaultTemplateByMeal.lunch, "tpl-lunch-simple");
+  assert.equal(defaultProfile.defaultTemplateByMeal.dinner, "tpl-dinner-two");
   assert.deepEqual(defaultProfile.allergies, []);
 });
 

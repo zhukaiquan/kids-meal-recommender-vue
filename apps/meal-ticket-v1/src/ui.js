@@ -19,7 +19,11 @@ function escapeHtml(value) {
 }
 
 function getMealTemplate(state, mealType) {
-  return state.templates.find((template) => template.mealTypes.includes(mealType));
+  const defaultTemplateId = state.profile.defaultTemplateByMeal?.[mealType];
+  return (
+    state.templates.find((template) => template.id === defaultTemplateId && template.mealTypes.includes(mealType)) ||
+    state.templates.find((template) => template.mealTypes.includes(mealType))
+  );
 }
 
 function renderShell(content) {
@@ -229,13 +233,25 @@ function renderConfig(state) {
       </section>
       <section class="ticket-card config-section">
         <h2>家庭餐型</h2>
-        <div class="choice-grid">
-          ${["一碗搞定", "一荤一素", "一荤一素一汤", "多人餐", "其他"]
+        <div class="template-grid">
+          ${Object.entries(mealLabels)
             .map(
-              (item, index) => `
-                <label class="choice-chip">
-                  <input type="radio" name="templatePreset" value="${item}" ${index === 1 ? "checked" : ""}>
-                  <span>${item}</span>
+              ([mealType, label]) => `
+                <label>
+                  <span>${label}</span>
+                  <select name="template-${mealType}">
+                    ${state.templates
+                      .filter((template) => template.mealTypes.includes(mealType))
+                      .map(
+                        (template) => `
+                          <option value="${escapeHtml(template.id)}" ${getMealTemplate(state, mealType)?.id === template.id ? "selected" : ""}>
+                            ${escapeHtml(template.name)}
+                          </option>
+                        `
+                      )
+                      .join("")}
+                    <option value="other">其他</option>
+                  </select>
                 </label>
               `
             )
@@ -260,6 +276,11 @@ function readProfileForm(root, state) {
       breakfast: Number(form.querySelector('input[name="time-breakfast"]').value),
       lunch: Number(form.querySelector('input[name="time-lunch"]').value),
       dinner: Number(form.querySelector('input[name="time-dinner"]').value)
+    },
+    defaultTemplateByMeal: {
+      breakfast: form.querySelector('select[name="template-breakfast"]').value,
+      lunch: form.querySelector('select[name="template-lunch"]').value,
+      dinner: form.querySelector('select[name="template-dinner"]').value
     },
     otherInputs: otherText ? [{ field: "avoidItems", text: otherText, normalizedTags: [] }] : []
   };

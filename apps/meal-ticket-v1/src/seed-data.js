@@ -15,6 +15,11 @@ export const defaultProfile = {
     lunch: 30,
     dinner: 45
   },
+  defaultTemplateByMeal: {
+    breakfast: "tpl-breakfast-two",
+    lunch: "tpl-lunch-simple",
+    dinner: "tpl-dinner-two"
+  },
   otherInputs: []
 };
 

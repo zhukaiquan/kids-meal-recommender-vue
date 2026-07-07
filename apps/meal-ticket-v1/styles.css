@@ -173,6 +173,7 @@ h2 {
 
 .config-form,
 .time-grid,
+.template-grid,
 .choice-grid {
   display: grid;
   gap: 12px;
@@ -205,7 +206,13 @@ h2 {
   margin-top: 14px;
 }
 
+.template-grid {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  margin-top: 14px;
+}
+
 .time-grid label,
+.template-grid label,
 .other-input {
   display: grid;
   gap: 6px;
@@ -215,6 +222,7 @@ h2 {
 }
 
 .time-grid input,
+.template-grid select,
 .other-input input {
   min-height: 42px;
   border: 1px solid var(--line);

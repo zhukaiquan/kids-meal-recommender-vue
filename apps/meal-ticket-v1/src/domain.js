@@ -97,7 +97,8 @@ function selectTemplate(input) {
   if (!candidates.length) {
     throw new NoMealTicketCandidatesError(`No template for ${input.mealType}`, { mealType: input.mealType });
   }
-  return candidates[0];
+  const defaultTemplateId = input.profile.defaultTemplateByMeal?.[input.mealType];
+  return candidates.find((template) => template.id === defaultTemplateId) || candidates[0];
 }
 
 function estimateMinutes(dishes, recipes) {

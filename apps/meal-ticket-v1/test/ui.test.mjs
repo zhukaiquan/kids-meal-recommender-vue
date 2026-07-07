@@ -39,6 +39,9 @@ test("config page renders preset choices and other input controls", () => {
   const html = renderApp(config);
   assert.match(html, /预设选项 \+ 其他/);
   assert.match(html, /name="enabledMeals"/);
+  assert.match(html, /name="template-breakfast"/);
+  assert.match(html, /name="template-lunch"/);
+  assert.match(html, /name="template-dinner"/);
   assert.match(html, /早餐/);
   assert.match(html, /午餐/);
   assert.match(html, /晚餐/);
