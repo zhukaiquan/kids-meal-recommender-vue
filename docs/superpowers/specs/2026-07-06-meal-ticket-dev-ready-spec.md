@@ -636,3 +636,7 @@ V1 可以视为完成，当且仅当：
 - 是否加入账号和云同步。
 
 这些能力必须在 V1 主路径稳定后重新评审，不能混入本轮开发。
+
+## 17. 当前实现
+
+V1 静态 Web app 位于 `apps/meal-ticket-v1/index.html`。自动化验证命令为 `node --test apps/meal-ticket-v1/test/*.test.mjs`。

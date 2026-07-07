@@ -25,6 +25,7 @@ function emptyTickets() {
 export function createInitialState(date = new Date().toISOString().slice(0, 10)) {
   return {
     date,
+    openedAt: `${date}T00:00:00.000Z`,
     page: "chooseMeal",
     selectedMeal: null,
     profile: clone(defaultProfile),
@@ -173,6 +174,7 @@ export function dispatchAction(state, action) {
       status: "confirmed"
     };
     const confirmedAt = action.now || new Date().toISOString();
+    const timeToConfirm = Math.max(0, Math.round((Date.parse(confirmedAt) - Date.parse(state.openedAt)) / 1000));
     return withEvent(
       {
         ...state,
@@ -188,7 +190,7 @@ export function dispatchAction(state, action) {
         history: [...state.history, toHistoryRecord(ticket, confirmedAt)]
       },
       "meal_confirmed",
-      { mealType, ticketId: ticket.id },
+      { mealType, ticketId: ticket.id, timeToConfirm },
       confirmedAt
     );
   }
