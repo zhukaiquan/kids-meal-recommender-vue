@@ -1,5 +1,5 @@
 import { defaultProfile, recipes, templates } from "./seed-data.js";
-import { generateMealTicket, replaceTicketSlot, rerollMealTicket, toHistoryRecord } from "./domain.js";
+import { generateMealTicket, NoMealTicketCandidatesError, replaceTicketSlot, rerollMealTicket, toHistoryRecord } from "./domain.js";
 import { appendEvent } from "./analytics.js";
 
 function clone(value) {
@@ -64,6 +64,33 @@ function generateInput(state, mealType, extra = {}) {
   };
 }
 
+function toMealErrorState(state, error) {
+  const message =
+    error instanceof NoMealTicketCandidatesError
+      ? "可选饭票太少了。已优先避开忌口和过敏，你可以放宽时间或补充菜谱。"
+      : "这张饭票暂时生成失败了。你可以返回今日页再试一次。";
+  return {
+    ...state,
+    page: "mealError",
+    errorMessage: message
+  };
+}
+
+function normalizeProfile(profile, state) {
+  const defaultTemplateByMeal = { ...profile.defaultTemplateByMeal };
+  for (const mealType of ["breakfast", "lunch", "dinner"]) {
+    const selectedTemplateId = defaultTemplateByMeal[mealType];
+    const isValid = state.templates.some((template) => template.id === selectedTemplateId && template.mealTypes.includes(mealType));
+    if (!isValid) {
+      defaultTemplateByMeal[mealType] = state.profile.defaultTemplateByMeal?.[mealType] || defaultProfile.defaultTemplateByMeal[mealType];
+    }
+  }
+  return {
+    ...profile,
+    defaultTemplateByMeal
+  };
+}
+
 export function dispatchAction(state, action) {
   if (action.type === "selectMeal") {
     const ticket = state.tickets[action.mealType];
@@ -96,29 +123,38 @@ export function dispatchAction(state, action) {
 
   if (action.type === "drawMeal") {
     const mealType = getSelectedMeal(state);
-    const ticket = generateMealTicket(generateInput(state, mealType));
-    return withEvent(
-      {
-        ...state,
-        page: "mealTicket",
-        status: {
-          ...state.status,
-          [mealType]: "generated"
+    try {
+      const ticket = generateMealTicket(generateInput(state, mealType));
+      return withEvent(
+        {
+          ...state,
+          page: "mealTicket",
+          status: {
+            ...state.status,
+            [mealType]: "generated"
+          },
+          tickets: {
+            ...state.tickets,
+            [mealType]: ticket
+          }
         },
-        tickets: {
-          ...state.tickets,
-          [mealType]: ticket
-        }
-      },
-      "meal_generated",
-      { mealType, templateId: ticket.templateId, ticketId: ticket.id }
-    );
+        "meal_generated",
+        { mealType, templateId: ticket.templateId, ticketId: ticket.id }
+      );
+    } catch (error) {
+      return toMealErrorState(state, error);
+    }
   }
 
   if (action.type === "rerollMeal") {
     const mealType = getSelectedMeal(state);
     const previousTicket = state.tickets[mealType];
-    const ticket = rerollMealTicket(generateInput(state, mealType, { previousTicket }));
+    let ticket;
+    try {
+      ticket = rerollMealTicket(generateInput(state, mealType, { previousTicket }));
+    } catch (error) {
+      return toMealErrorState(state, error);
+    }
     return withEvent(
       {
         ...state,
@@ -143,7 +179,12 @@ export function dispatchAction(state, action) {
 
   if (action.type === "replaceSlot") {
     const mealType = getSelectedMeal(state);
-    const ticket = replaceTicketSlot(generateInput(state, mealType, { ticket: state.tickets[mealType], slotId: action.slotId }));
+    let ticket;
+    try {
+      ticket = replaceTicketSlot(generateInput(state, mealType, { ticket: state.tickets[mealType], slotId: action.slotId }));
+    } catch (error) {
+      return toMealErrorState(state, error);
+    }
     const oldDish = state.tickets[mealType].dishes.find((dish) => dish.slotId === action.slotId);
     return withEvent(
       {
@@ -206,7 +247,7 @@ export function dispatchAction(state, action) {
     return {
       ...state,
       page: "chooseMeal",
-      profile: clone(action.profile)
+      profile: clone(normalizeProfile(action.profile, state))
     };
   }
 

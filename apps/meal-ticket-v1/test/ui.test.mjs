@@ -50,3 +50,16 @@ test("config page renders preset choices and other input controls", () => {
   assert.match(html, /其他/);
   assert.match(html, /保存配置/);
 });
+
+test("meal error page gives a recovery path instead of a blank crash", () => {
+  const state = {
+    ...createInitialState("2026-07-07"),
+    page: "mealError",
+    selectedMeal: "breakfast",
+    errorMessage: "可选饭票太少了。已优先避开忌口和过敏，你可以放宽时间或补充菜谱。"
+  };
+  const html = renderApp(state);
+  assert.match(html, /可选饭票太少/);
+  assert.match(html, /调整偏好/);
+  assert.match(html, /返回今日页/);
+});

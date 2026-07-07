@@ -9,6 +9,8 @@
 - 产品设计：`2026-07-06-smart-meal-ticket-design.md`
 - 交互主路径：`2026-07-06-meal-ticket-interaction-alignment.md`
 - 当前原型：`docs/prototypes/meal-ticket-demo.html`
+- V1 应用实现：`apps/meal-ticket-v1/index.html`
+- 角色验收报告：`docs/superpowers/reports/2026-07-07-meal-ticket-role-acceptance.md`
 
 ## 1. 本文目标
 

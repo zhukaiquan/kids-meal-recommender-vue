@@ -1,4 +1,5 @@
 import { createInitialState } from "./app-state.js";
+import { saveEvents } from "./analytics.js";
 
 export const STATE_STORAGE_KEY = "meal-ticket-v1-state";
 
@@ -21,5 +22,6 @@ export function loadState(storage = globalThis.localStorage, date = new Date().t
 
 export function saveState(state, storage = globalThis.localStorage) {
   storage?.setItem(STATE_STORAGE_KEY, JSON.stringify(state));
+  saveEvents(state.events || [], storage);
   return state;
 }

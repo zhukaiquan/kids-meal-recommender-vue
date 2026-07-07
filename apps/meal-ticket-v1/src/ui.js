@@ -172,6 +172,26 @@ function renderConfirmed(state) {
   `);
 }
 
+function renderMealError(state) {
+  return renderShell(`
+    <div class="top-actions">
+      <button class="back-button" data-action="home">返回今日页</button>
+    </div>
+    <header class="screen-head">
+      <h1>这餐暂时抽不出来</h1>
+      <p class="subtitle">${escapeHtml(state.errorMessage || "可选饭票太少了。你可以放宽时间或调整忌口。")}</p>
+    </header>
+    <section class="ticket-card">
+      <h2>换个口子再抽</h2>
+      <p class="subtitle">通常是时间太短、忌口太多，或当前菜谱池不够。先调整偏好，再回来抽这一餐。</p>
+      <div class="ticket-actions">
+        <button class="primary-action" data-action="openConfig">调整偏好</button>
+        <button class="secondary-action" data-action="home">返回今日页</button>
+      </div>
+    </section>
+  `);
+}
+
 function renderConfig(state) {
   return renderShell(`
     <div class="top-actions">
@@ -250,7 +270,7 @@ function renderConfig(state) {
                         `
                       )
                       .join("")}
-                    <option value="other">其他</option>
+                    <option value="other" disabled>其他</option>
                   </select>
                 </label>
               `
@@ -291,6 +311,7 @@ export function renderApp(state) {
   if (state.page === "mealTicket") return renderTicket(state);
   if (state.page === "mealConfirmed") return renderConfirmed(state);
   if (state.page === "config") return renderConfig(state);
+  if (state.page === "mealError") return renderMealError(state);
   return renderToday(state);
 }
 

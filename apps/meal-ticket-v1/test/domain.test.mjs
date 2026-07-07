@@ -52,6 +52,77 @@ test("generateMealTicket uses the configured default template for the selected m
   assert.equal(ticket.dishes.length, 3);
 });
 
+test("generateMealTicket avoids duplicate recipes inside one ticket when alternatives exist", () => {
+  const profile = {
+    ...defaultProfile,
+    defaultTemplateByMeal: {
+      ...defaultProfile.defaultTemplateByMeal,
+      breakfast: "tpl-overlap"
+    }
+  };
+  const ticket = generateMealTicket({
+    ...baseInput,
+    profile,
+    mealType: "breakfast",
+    templates: [
+      {
+        id: "tpl-overlap",
+        name: "重叠角色测试",
+        mealTypes: ["breakfast"],
+        maxMinutes: 15,
+        slots: [
+          { id: "slot-main", role: "main", label: "蛋白", required: true },
+          { id: "slot-pairing", role: "pairing", label: "搭配", required: true }
+        ],
+        tags: ["测试"]
+      }
+    ],
+    recipes: [
+      {
+        id: "shared-yogurt",
+        name: "原味酸奶",
+        mealTypes: ["breakfast"],
+        slotRoles: ["main", "pairing"],
+        mainIngredients: ["酸奶"],
+        methods: ["即食"],
+        minutes: 2,
+        tasteTags: ["低操作"],
+        childFriendlyLevel: 3,
+        equipment: ["无"],
+        allergens: ["牛奶"]
+      },
+      {
+        id: "main-egg",
+        name: "水煮蛋",
+        mealTypes: ["breakfast"],
+        slotRoles: ["main"],
+        mainIngredients: ["鸡蛋"],
+        methods: ["煮"],
+        minutes: 8,
+        tasteTags: ["清淡"],
+        childFriendlyLevel: 3,
+        equipment: ["煮锅"],
+        allergens: ["鸡蛋"]
+      },
+      {
+        id: "pairing-apple",
+        name: "苹果切片",
+        mealTypes: ["breakfast"],
+        slotRoles: ["pairing"],
+        mainIngredients: ["苹果"],
+        methods: ["切"],
+        minutes: 4,
+        tasteTags: ["清爽"],
+        childFriendlyLevel: 3,
+        equipment: ["刀具"],
+        allergens: []
+      }
+    ]
+  });
+  const ids = ticket.dishes.map((dish) => dish.recipeId);
+  assert.equal(new Set(ids).size, ids.length);
+});
+
 test("rerollMealTicket changes the whole current ticket and increments reroll count", () => {
   const first = generateMealTicket({ ...baseInput, mealType: "lunch" });
   const second = rerollMealTicket({ ...baseInput, mealType: "lunch", previousTicket: first });

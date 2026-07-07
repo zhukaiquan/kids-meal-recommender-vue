@@ -64,6 +64,11 @@ function getHardFilteredCandidates({ input, template, slot, previousTicket }) {
   return withoutPrevious.length ? withoutPrevious : candidates;
 }
 
+function excludeRecipeIdsWhenPossible(candidates, blockedIds) {
+  const filtered = candidates.filter((recipe) => !blockedIds.has(recipe.id));
+  return filtered.length ? filtered : candidates;
+}
+
 function scoreRecipe(recipe, context) {
   let score = recipe.childFriendlyLevel * 10;
   score += Math.max(0, context.maxMinutes - recipe.minutes) * 0.2;
@@ -149,15 +154,19 @@ export function generateMealTicket(input) {
     relaxedSoftRules,
     template
   };
+  const selectedRecipeIds = new Set();
   const dishes = template.slots
     .filter((slot) => slot.required)
     .map((slot) => {
-      const candidates = getHardFilteredCandidates({
-        input,
-        template,
-        slot,
-        previousTicket: input.previousTicket
-      });
+      const candidates = excludeRecipeIdsWhenPossible(
+        getHardFilteredCandidates({
+          input,
+          template,
+          slot,
+          previousTicket: input.previousTicket
+        }),
+        selectedRecipeIds
+      );
       if (!candidates.length) {
         throw new NoMealTicketCandidatesError(`No candidates for ${slot.label}`, {
           mealType: input.mealType,
@@ -165,6 +174,7 @@ export function generateMealTicket(input) {
         });
       }
       const recipe = chooseRecipe(candidates, context);
+      selectedRecipeIds.add(recipe.id);
       return {
         slotId: slot.id,
         slotLabel: slot.label,
@@ -193,7 +203,11 @@ export function replaceTicketSlot(input) {
     throw new NoMealTicketCandidatesError(`Unknown slot ${input.slotId}`, { slotId: input.slotId });
   }
   const currentDish = normalizedInput.ticket.dishes.find((dish) => dish.slotId === input.slotId);
-  const candidates = getHardFilteredCandidates({ input: normalizedInput, template, slot }).filter((recipe) => recipe.id !== currentDish?.recipeId);
+  const otherDishIds = new Set(normalizedInput.ticket.dishes.filter((dish) => dish.slotId !== input.slotId).map((dish) => dish.recipeId));
+  const candidates = excludeRecipeIdsWhenPossible(
+    getHardFilteredCandidates({ input: normalizedInput, template, slot }).filter((recipe) => recipe.id !== currentDish?.recipeId),
+    otherDishIds
+  );
   if (!candidates.length) {
     throw new NoMealTicketCandidatesError(`No replacement candidates for ${slot.label}`, { slot });
   }

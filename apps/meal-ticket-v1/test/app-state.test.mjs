@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createInitialState, dispatchAction } from "../src/app-state.js";
-import { safeParseState } from "../src/store.js";
+import { EVENTS_STORAGE_KEY } from "../src/analytics.js";
+import { safeParseState, saveState, STATE_STORAGE_KEY } from "../src/store.js";
 
 test("selectMeal enters context without generating other meals", () => {
   const state = createInitialState("2026-07-07");
@@ -69,4 +70,38 @@ test("safeParseState falls back to initial state for corrupted JSON", () => {
   const state = safeParseState("{bad json", "2026-07-07");
   assert.equal(state.page, "chooseMeal");
   assert.equal(state.status.breakfast, "pending");
+});
+
+test("drawMeal returns a friendly error state when no candidates are available", () => {
+  const selected = dispatchAction(createInitialState("2026-07-07"), { type: "selectMeal", mealType: "breakfast" });
+  const next = dispatchAction({ ...selected, recipes: [] }, { type: "drawMeal" });
+  assert.equal(next.page, "mealError");
+  assert.match(next.errorMessage, /可选饭票太少/);
+});
+
+test("saveProfile ignores invalid other template ids and preserves previous defaults", () => {
+  const state = createInitialState("2026-07-07");
+  const next = dispatchAction(state, {
+    type: "saveProfile",
+    profile: {
+      ...state.profile,
+      defaultTemplateByMeal: {
+        ...state.profile.defaultTemplateByMeal,
+        breakfast: "other"
+      }
+    }
+  });
+  assert.equal(next.profile.defaultTemplateByMeal.breakfast, state.profile.defaultTemplateByMeal.breakfast);
+});
+
+test("saveState persists events to the analytics storage key", () => {
+  const values = new Map();
+  const storage = {
+    getItem: (key) => values.get(key) || null,
+    setItem: (key, value) => values.set(key, value)
+  };
+  const state = dispatchAction(createInitialState("2026-07-07"), { type: "selectMeal", mealType: "breakfast" });
+  saveState(state, storage);
+  assert(JSON.parse(values.get(STATE_STORAGE_KEY)).events.length > 0);
+  assert(JSON.parse(values.get(EVENTS_STORAGE_KEY)).length > 0);
 });
