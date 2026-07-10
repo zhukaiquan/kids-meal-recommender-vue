@@ -1,0 +1,33 @@
+{
+  "auth_state": "guest",
+  "environment": "local_production",
+  "address": "http://127.0.0.1:4173/kids-meal-recommender-vue/",
+  "conclusion": "pass",
+  "tested_scope": [
+    "本地生产构建与 GitHub Pages 子路径",
+    "早餐、午餐、晚餐串行入口",
+    "当前餐生成、单项替换、整餐重摇与确认",
+    "偏好、时间与模板选择保存",
+    "家庭常吃候选添加、暂停、启用、持久化与推荐",
+    "桌面端 1280x900 与移动端 390x844",
+    "控制台错误、横向溢出与刷新持久化",
+    "跨自然日状态迁移自动化测试"
+  ],
+  "untested_due_to_auth": [],
+  "blocked_cases": [],
+  "requires_user_login_for_full_acceptance": false,
+  "untested_scope": [
+    "GitHub Pages 公开网址首次启用与公网可用性"
+  ],
+  "cases": {
+    "total": 16,
+    "passed": 16,
+    "failed": 0,
+    "blocked": 0
+  },
+  "issues": {
+    "p0": 0,
+    "p1": 0,
+    "p2": 0
+  }
+}

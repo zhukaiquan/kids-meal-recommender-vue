@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { ref, shallowRef } from 'vue'
 import { dispatchAction } from './app-state'
 import { loadState, saveState } from './store'
 import { renderApp } from './ui'
 import type { Action, FamilyPreference, MealState, MealType, Recipe, SlotRole } from './types'
 
 const rootRef = ref<HTMLElement | null>(null)
-const state = ref<MealState>(loadState())
+const state = shallowRef<MealState>(loadState())
 
 function dispatch(action: Action) {
   state.value = dispatchAction(state.value, action)
@@ -63,7 +63,7 @@ function handleClick(event: MouseEvent) {
     }
     dispatch({ type: 'saveFamilyRecipe', recipe })
   }
-  if (action === 'saveProfileForm') {
+  if (action === 'save-profile') {
     // 表单读取逻辑仍放在 ui.ts，App.vue 负责拿到完整 profile 后 dispatch
     const form = rootRef.value?.querySelector('[data-config-form]') as HTMLFormElement | null
     if (!form) return
@@ -96,10 +96,6 @@ function handleClick(event: MouseEvent) {
   }
 }
 
-onMounted(() => {
-  if (!rootRef.value) return
-  rootRef.value.addEventListener('click', handleClick)
-})
 </script>
 
 <template>
@@ -108,6 +104,7 @@ onMounted(() => {
     ref="rootRef"
     class="app-screen"
     aria-live="polite"
+    @click="handleClick"
     v-html="renderApp(state)"
   ></section>
 </template>

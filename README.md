@@ -47,6 +47,15 @@ npm test
 npm run build
 ```
 
+本地生产预览（与 GitHub Pages 子路径一致）：
+
+```bash
+VITE_BASE_PATH=/kids-meal-recommender-vue/ npm run build
+VITE_BASE_PATH=/kids-meal-recommender-vue/ npm run preview -- --host 127.0.0.1 --port 4173
+```
+
+访问：`http://127.0.0.1:4173/kids-meal-recommender-vue/`
+
 ## 项目文档
 
 - 开发规格：`docs/superpowers/specs/2026-07-06-meal-ticket-dev-ready-spec.md`
@@ -54,6 +63,8 @@ npm run build
 - 角色验收：`docs/superpowers/reports/2026-07-07-meal-ticket-role-acceptance.md`
 - 原始实现计划：`docs/superpowers/plans/2026-07-07-meal-ticket-v1-implementation.md`
 - 当前迭代计划：`docs/iterations/2026-07-10-family-candidate-loop.md`
+- 7 天真实家庭试验：`docs/trials/2026-07-10-seven-day-family-trial.md`
+- 本地生产验收：`output/acceptance/智能饭票抽签机-本地生产验收报告.html`
 
 ## 分支约定
 

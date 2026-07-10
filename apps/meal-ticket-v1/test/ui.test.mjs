@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { createInitialState, dispatchAction } from "../src/app-state.ts";
 import { renderApp } from "../src/ui.ts";
@@ -48,7 +49,31 @@ test("config page renders preset choices and other input controls", () => {
   assert.match(html, /一碗搞定/);
   assert.match(html, /一荤一素/);
   assert.match(html, /其他/);
+  assert.match(html, /data-action="save-profile"/);
   assert.match(html, /保存配置/);
+});
+
+test("vue root keeps immutable state shallow and actions bound through the template", () => {
+  const source = readFileSync(new URL("../src/App.vue", import.meta.url), "utf8");
+  assert.match(source, /shallowRef<MealState>\(loadState\(\)\)/);
+  assert.match(source, /<section[\s\S]*@click="handleClick"/);
+  assert.doesNotMatch(source, /addEventListener\(['"]click['"]/);
+});
+
+test("today page shows the configured meal time limit", () => {
+  const state = createInitialState("2026-07-10");
+  const configured = dispatchAction(state, {
+    type: "saveProfile",
+    profile: {
+      ...state.profile,
+      defaultMaxMinutesByMeal: {
+        ...state.profile.defaultMaxMinutesByMeal,
+        dinner: 25
+      }
+    }
+  });
+  const html = renderApp(configured);
+  assert.match(html, /一荤一素 · 25 分钟内/);
 });
 
 test("meal error page gives a recovery path instead of a blank crash", () => {

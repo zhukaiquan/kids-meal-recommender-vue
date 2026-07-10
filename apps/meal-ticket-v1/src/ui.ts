@@ -69,7 +69,7 @@ function renderToday(state: MealState): string {
               <span class="meal-symbol">${mealLabels[mealType].slice(0, 1)}</span>
               <span class="meal-copy">
                 <strong>${mealLabels[mealType]}</strong>
-                <span>${template?.name || '默认模板'} · ${template?.maxMinutes || state.profile.defaultMaxMinutesByMeal[mealType]} 分钟内</span>
+                <span>${template?.name || '默认模板'} · ${state.profile.defaultMaxMinutesByMeal[mealType]} 分钟内</span>
                 <span>状态：${statusLabels[state.status[mealType]]}</span>
               </span>
               <span class="meal-action">${action}</span>
@@ -91,7 +91,7 @@ function renderMealContext(state: MealState): string {
   return renderShell(`
     <div class="top-actions">
       <button class="back-button" data-action="home">返回今日页</button>
-      <span class="meal-kicker">${mealLabels[mealType]} · ${template.maxMinutes} 分钟内</span>
+      <span class="meal-kicker">${mealLabels[mealType]} · ${state.profile.defaultMaxMinutesByMeal[mealType]} 分钟内</span>
     </div>
     <header class="screen-head">
       <h1>${mealLabels[mealType]}</h1>
@@ -303,7 +303,7 @@ function renderConfig(state: MealState): string {
             .join('')}
         </div>
       </section>
-      <button type="button" class="primary-action big-action" data-action="saveProfileForm">保存配置</button>
+      <button type="button" class="primary-action big-action" data-action="save-profile">保存配置</button>
     </form>
   `)
 }
@@ -481,7 +481,7 @@ export function bindApp(
       state = dispatch(state, { type: 'toggleFamilyRecipe', recipeId: target.dataset.recipeId as string })
     if (action === 'deleteFamilyRecipe')
       state = dispatch(state, { type: 'deleteFamilyRecipe', recipeId: target.dataset.recipeId as string })
-    if (action === 'saveProfileForm')
+    if (action === 'save-profile')
       state = dispatch(state, { type: 'saveProfile', profile: readProfileForm(root, state) })
     save(state)
     render()
