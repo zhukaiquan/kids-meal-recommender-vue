@@ -86,6 +86,7 @@ function getHardFilteredCandidates({ input, template, slot, previousTicket }: Ha
   const previousIds = new Set(previousTicket?.dishes.map((dish) => dish.recipeId) || [])
   const candidates = input.recipes.filter((recipe) => {
     return (
+      recipe.enabled !== false &&
       recipe.mealTypes.includes(input.mealType) &&
       recipe.slotRoles.includes(slot.role) &&
       recipe.minutes <= maxMinutes &&
@@ -103,6 +104,10 @@ function excludeRecipeIdsWhenPossible(candidates: Recipe[], blockedIds: Set<stri
 
 function scoreRecipe(recipe: Recipe, context: ScoreContext): number {
   let score = recipe.childFriendlyLevel * 10
+  if (recipe.source === 'family') score += 4
+  if (recipe.preference === 'favorite') score += 6
+  if (recipe.preference === 'accepted') score += 3
+  if (recipe.preference === 'occasional') score += 1
   score += Math.max(0, context.maxMinutes - recipe.minutes) * 0.2
   if (recipe.tasteTags.some((tag) => context.template.tags.includes(tag))) score += 3
   for (const ingredient of recipe.mainIngredients) {

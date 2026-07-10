@@ -3,7 +3,7 @@ import { onMounted, ref } from 'vue'
 import { dispatchAction } from './app-state'
 import { loadState, saveState } from './store'
 import { renderApp } from './ui'
-import type { Action, MealState, MealType } from './types'
+import type { Action, FamilyPreference, MealState, MealType, Recipe, SlotRole } from './types'
 
 const rootRef = ref<HTMLElement | null>(null)
 const state = ref<MealState>(loadState())
@@ -25,6 +25,44 @@ function handleClick(event: MouseEvent) {
   if (action === 'replaceSlot') dispatch({ type: 'replaceSlot', slotId: target.dataset.slotId as string })
   if (action === 'confirmMeal') dispatch({ type: 'confirmMeal' })
   if (action === 'openConfig') dispatch({ type: 'openConfig' })
+  if (action === 'openFamilyFoods') dispatch({ type: 'openFamilyFoods' })
+  if (action === 'toggleFamilyRecipe')
+    dispatch({ type: 'toggleFamilyRecipe', recipeId: target.dataset.recipeId as string })
+  if (action === 'deleteFamilyRecipe')
+    dispatch({ type: 'deleteFamilyRecipe', recipeId: target.dataset.recipeId as string })
+  if (action === 'saveFamilyFoodForm') {
+    const form = rootRef.value?.querySelector('[data-family-food-form]') as HTMLFormElement | null
+    if (!form || !form.reportValidity()) return
+    const name = (form.querySelector('input[name="familyFoodName"]') as HTMLInputElement).value.trim()
+    const mealTypes = [...form.querySelectorAll('input[name="familyMealTypes"]:checked')].map(
+      (input) => (input as HTMLInputElement).value
+    ) as MealType[]
+    if (!name || !mealTypes.length) return
+    const slotRole = (form.querySelector('select[name="familySlotRole"]') as HTMLSelectElement).value as SlotRole
+    const minutes = Number((form.querySelector('select[name="familyMinutes"]') as HTMLSelectElement).value)
+    const preference = (form.querySelector('select[name="familyPreference"]') as HTMLSelectElement)
+      .value as FamilyPreference
+    const allergens = [...form.querySelectorAll('input[name="familyAllergens"]:checked')].map(
+      (input) => (input as HTMLInputElement).value
+    )
+    const recipe: Recipe = {
+      id: `family-${Date.now()}`,
+      name,
+      mealTypes,
+      slotRoles: [slotRole],
+      mainIngredients: [name],
+      methods: ['家常'],
+      minutes,
+      tasteTags: ['家庭常吃'],
+      childFriendlyLevel: preference === 'favorite' ? 3 : 2,
+      equipment: ['常用厨具'],
+      allergens,
+      source: 'family',
+      preference,
+      enabled: true
+    }
+    dispatch({ type: 'saveFamilyRecipe', recipe })
+  }
   if (action === 'saveProfileForm') {
     // 表单读取逻辑仍放在 ui.ts，App.vue 负责拿到完整 profile 后 dispatch
     const form = rootRef.value?.querySelector('[data-config-form]') as HTMLFormElement | null

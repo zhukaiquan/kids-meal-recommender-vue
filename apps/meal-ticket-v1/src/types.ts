@@ -7,10 +7,13 @@ export type Page =
   | 'mealConfirmed'
   | 'mealError'
   | 'config'
+  | 'familyFoods'
 
 export type SlotRole = 'staple' | 'main' | 'pairing' | 'vegetable' | 'side' | 'soup'
 
 export type MealStatus = 'pending' | 'generated' | 'confirmed'
+
+export type FamilyPreference = 'favorite' | 'accepted' | 'occasional'
 
 export interface MealTypeInfo {
   key: MealType
@@ -46,6 +49,9 @@ export interface Recipe {
   childFriendlyLevel: number
   equipment: string[]
   allergens: string[]
+  source?: 'builtin' | 'family'
+  preference?: FamilyPreference
+  enabled?: boolean
 }
 
 export interface Profile {
@@ -154,5 +160,9 @@ export type Action =
   | { type: 'replaceSlot'; slotId: string }
   | { type: 'confirmMeal'; now?: string }
   | { type: 'openConfig' }
+  | { type: 'openFamilyFoods' }
   | { type: 'saveProfile'; profile: Profile }
   | { type: 'saveTemplate'; template: Template }
+  | { type: 'saveFamilyRecipe'; recipe: Recipe }
+  | { type: 'toggleFamilyRecipe'; recipeId: string }
+  | { type: 'deleteFamilyRecipe'; recipeId: string }

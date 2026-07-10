@@ -63,3 +63,38 @@ test("meal error page gives a recovery path instead of a blank crash", () => {
   assert.match(html, /调整偏好/);
   assert.match(html, /返回今日页/);
 });
+
+test("today page links to family foods and family foods page renders management controls", () => {
+  const initial = createInitialState("2026-07-10");
+  assert.match(renderApp(initial), /家庭常吃/);
+
+  const familyRecipe = {
+    id: "family-steamed-egg",
+    name: "家里的蒸蛋",
+    mealTypes: ["breakfast", "dinner"],
+    slotRoles: ["main"],
+    mainIngredients: ["鸡蛋"],
+    methods: ["蒸"],
+    minutes: 12,
+    tasteTags: ["家庭常吃"],
+    childFriendlyLevel: 3,
+    equipment: ["蒸锅"],
+    allergens: ["鸡蛋"],
+    source: "family",
+    preference: "favorite",
+    enabled: true
+  };
+  const state = dispatchAction(
+    { ...initial, recipes: [...initial.recipes, familyRecipe] },
+    { type: "openFamilyFoods" }
+  );
+  const html = renderApp(state);
+  assert.match(html, /家里的蒸蛋/);
+  assert.match(html, /data-family-food-form/);
+  assert.match(html, /name="familyFoodName"/);
+  assert.match(html, /name="familyMealTypes"/);
+  assert.match(html, /name="familySlotRole"/);
+  assert.match(html, /data-action="saveFamilyFoodForm"/);
+  assert.match(html, /data-action="toggleFamilyRecipe"/);
+  assert.match(html, /data-action="deleteFamilyRecipe"/);
+});

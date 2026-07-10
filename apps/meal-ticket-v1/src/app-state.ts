@@ -1,7 +1,8 @@
 import { defaultProfile, recipes, templates } from './seed-data'
 import { generateMealTicket, NoMealTicketCandidatesError, replaceTicketSlot, rerollMealTicket, toHistoryRecord } from './domain'
 import { appendEvent } from './analytics'
-import type { Action, FeedbackEvent, MealState, MealType, Profile, Template } from './types'
+import { toLocalDateKey } from './date'
+import type { Action, FeedbackEvent, MealState, MealType, Profile, Recipe, Template } from './types'
 
 function clone<T>(value: T): T {
   return structuredClone(value)
@@ -23,7 +24,7 @@ function emptyTickets() {
   }
 }
 
-export function createInitialState(date = new Date().toISOString().slice(0, 10)): MealState {
+export function createInitialState(date = toLocalDateKey()): MealState {
   return {
     date,
     openedAt: `${date}T00:00:00.000Z`,
@@ -177,7 +178,16 @@ export function dispatchAction(state: MealState, action: Action): MealState {
         },
         feedbackEvents: [
           ...state.feedbackEvents,
-          { date: state.date, mealType, ticketId: previousTicket.id, type: 'meal_rerolled' } as FeedbackEvent
+          ...previousTicket.dishes.map(
+            (dish) =>
+              ({
+                date: state.date,
+                mealType,
+                ticketId: previousTicket.id,
+                type: 'meal_rerolled',
+                recipeId: dish.recipeId
+              }) as FeedbackEvent
+          )
         ]
       },
       'meal_rerolled',
@@ -259,6 +269,13 @@ export function dispatchAction(state: MealState, action: Action): MealState {
     }
   }
 
+  if (action.type === 'openFamilyFoods') {
+    return {
+      ...state,
+      page: 'familyFoods'
+    }
+  }
+
   if (action.type === 'saveProfile') {
     return {
       ...state,
@@ -275,6 +292,55 @@ export function dispatchAction(state: MealState, action: Action): MealState {
         template.id === action.template.id ? clone(action.template) : template
       )
     }
+  }
+
+  if (action.type === 'saveFamilyRecipe') {
+    const recipe: Recipe = {
+      ...clone(action.recipe),
+      source: 'family',
+      enabled: action.recipe.enabled ?? true
+    }
+    const exists = state.recipes.some((item) => item.id === recipe.id)
+    return withEvent(
+      {
+        ...state,
+        page: 'familyFoods',
+        recipes: exists
+          ? state.recipes.map((item) => (item.id === recipe.id ? recipe : item))
+          : [...state.recipes, recipe]
+      },
+      'family_recipe_saved',
+      { recipeId: recipe.id, mealTypes: recipe.mealTypes, slotRoles: recipe.slotRoles }
+    )
+  }
+
+  if (action.type === 'toggleFamilyRecipe') {
+    const recipe = state.recipes.find((item) => item.id === action.recipeId && item.source === 'family')
+    if (!recipe) return state
+    const enabled = recipe.enabled === false
+    return withEvent(
+      {
+        ...state,
+        page: 'familyFoods',
+        recipes: state.recipes.map((item) => (item.id === action.recipeId ? { ...item, enabled } : item))
+      },
+      'family_recipe_toggled',
+      { recipeId: action.recipeId, enabled }
+    )
+  }
+
+  if (action.type === 'deleteFamilyRecipe') {
+    const recipe = state.recipes.find((item) => item.id === action.recipeId && item.source === 'family')
+    if (!recipe) return state
+    return withEvent(
+      {
+        ...state,
+        page: 'familyFoods',
+        recipes: state.recipes.filter((item) => item.id !== action.recipeId)
+      },
+      'family_recipe_deleted',
+      { recipeId: action.recipeId }
+    )
   }
 
   return state

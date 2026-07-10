@@ -4,6 +4,23 @@ import { createInitialState, dispatchAction } from "../src/app-state.ts";
 import { EVENTS_STORAGE_KEY } from "../src/analytics.ts";
 import { safeParseState, saveState, STATE_STORAGE_KEY } from "../src/store.ts";
 
+const familyRecipe = {
+  id: "family-tomato-egg",
+  name: "家里的番茄炒蛋",
+  mealTypes: ["lunch", "dinner"],
+  slotRoles: ["main"],
+  mainIngredients: ["番茄", "鸡蛋"],
+  methods: ["炒"],
+  minutes: 15,
+  tasteTags: ["家庭常吃"],
+  childFriendlyLevel: 3,
+  equipment: ["炒锅"],
+  allergens: ["鸡蛋"],
+  source: "family",
+  preference: "favorite",
+  enabled: true
+};
+
 test("selectMeal enters context without generating other meals", () => {
   const state = createInitialState("2026-07-07");
   const next = dispatchAction(state, { type: "selectMeal", mealType: "breakfast" });
@@ -70,6 +87,57 @@ test("safeParseState falls back to initial state for corrupted JSON", () => {
   const state = safeParseState("{bad json", "2026-07-07");
   assert.equal(state.page, "chooseMeal");
   assert.equal(state.status.breakfast, "pending");
+});
+
+test("safeParseState starts a new day while preserving profile, history and family recipes", () => {
+  const selected = dispatchAction(createInitialState("2026-07-09"), { type: "selectMeal", mealType: "dinner" });
+  const generated = dispatchAction(selected, { type: "drawMeal" });
+  const confirmed = dispatchAction(generated, { type: "confirmMeal", now: "2026-07-09T12:00:00.000Z" });
+  const previous = {
+    ...confirmed,
+    profile: { ...confirmed.profile, frequency: "everyday" },
+    recipes: [...confirmed.recipes, familyRecipe]
+  };
+
+  const next = safeParseState(JSON.stringify(previous), "2026-07-10");
+
+  assert.equal(next.date, "2026-07-10");
+  assert.equal(next.page, "chooseMeal");
+  assert.equal(next.selectedMeal, null);
+  assert.deepEqual(next.status, { breakfast: "pending", lunch: "pending", dinner: "pending" });
+  assert.deepEqual(next.tickets, { breakfast: null, lunch: null, dinner: null });
+  assert.equal(next.profile.frequency, "everyday");
+  assert.equal(next.history.length, 1);
+  assert(next.recipes.some((recipe) => recipe.id === familyRecipe.id));
+});
+
+test("family recipe actions add, pause, resume and delete a candidate", () => {
+  const initial = createInitialState("2026-07-10");
+  const opened = dispatchAction(initial, { type: "openFamilyFoods" });
+  const added = dispatchAction(opened, { type: "saveFamilyRecipe", recipe: familyRecipe });
+  assert.equal(added.page, "familyFoods");
+  assert.equal(added.recipes.find((recipe) => recipe.id === familyRecipe.id)?.enabled, true);
+
+  const paused = dispatchAction(added, { type: "toggleFamilyRecipe", recipeId: familyRecipe.id });
+  assert.equal(paused.recipes.find((recipe) => recipe.id === familyRecipe.id)?.enabled, false);
+
+  const resumed = dispatchAction(paused, { type: "toggleFamilyRecipe", recipeId: familyRecipe.id });
+  assert.equal(resumed.recipes.find((recipe) => recipe.id === familyRecipe.id)?.enabled, true);
+
+  const deleted = dispatchAction(resumed, { type: "deleteFamilyRecipe", recipeId: familyRecipe.id });
+  assert(!deleted.recipes.some((recipe) => recipe.id === familyRecipe.id));
+});
+
+test("rerollMeal records recipe-level feedback for every rejected dish", () => {
+  const selected = dispatchAction(createInitialState("2026-07-10"), { type: "selectMeal", mealType: "breakfast" });
+  const generated = dispatchAction(selected, { type: "drawMeal" });
+  const rejectedIds = generated.tickets.breakfast.dishes.map((dish) => dish.recipeId).sort();
+  const rerolled = dispatchAction(generated, { type: "rerollMeal" });
+  const recordedIds = rerolled.feedbackEvents
+    .filter((event) => event.type === "meal_rerolled" && event.ticketId === generated.tickets.breakfast.id)
+    .map((event) => event.recipeId)
+    .sort();
+  assert.deepEqual(recordedIds, rejectedIds);
 });
 
 test("drawMeal returns a friendly error state when no candidates are available", () => {

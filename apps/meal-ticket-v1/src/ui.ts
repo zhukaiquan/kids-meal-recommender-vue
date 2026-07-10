@@ -1,4 +1,4 @@
-import type { Action, MealState, MealStatus, MealType } from './types'
+import type { Action, FamilyPreference, MealState, MealStatus, MealType, SlotRole } from './types'
 
 const mealLabels: Record<MealType, string> = {
   breakfast: '早餐',
@@ -10,6 +10,21 @@ const statusLabels: Record<MealStatus, string> = {
   pending: '待抽',
   generated: '已生成',
   confirmed: '已确认'
+}
+
+const slotRoleLabels: Record<SlotRole, string> = {
+  staple: '主食',
+  main: '主菜',
+  pairing: '搭配',
+  vegetable: '蔬菜',
+  side: '小菜',
+  soup: '汤/小菜'
+}
+
+const preferenceLabels: Record<FamilyPreference, string> = {
+  favorite: '喜欢',
+  accepted: '可以吃',
+  occasional: '偶尔吃'
 }
 
 export function escapeHtml(value: unknown): string {
@@ -63,7 +78,10 @@ function renderToday(state: MealState): string {
         })
         .join('')}
     </div>
-    <button class="text-action config-link" data-action="openConfig">调整偏好</button>
+    <div class="home-tools">
+      <button class="text-action" data-action="openFamilyFoods">家庭常吃</button>
+      <button class="text-action" data-action="openConfig">调整偏好</button>
+    </div>
   `)
 }
 
@@ -290,6 +308,114 @@ function renderConfig(state: MealState): string {
   `)
 }
 
+function renderFamilyFoods(state: MealState): string {
+  const familyRecipes = state.recipes.filter((recipe) => recipe.source === 'family')
+  return renderShell(`
+    <div class="top-actions">
+      <button class="back-button" data-action="home">返回今日页</button>
+      <span class="meal-kicker">${familyRecipes.length} 道家庭候选</span>
+    </div>
+    <header class="screen-head">
+      <h1>家庭常吃</h1>
+      <p class="subtitle">把孩子愿意吃、你也愿意做的菜放进来。</p>
+    </header>
+    <section class="family-food-section">
+      <h2>已经收进来的菜</h2>
+      <div class="family-food-list">
+        ${
+          familyRecipes.length
+            ? familyRecipes
+                .map(
+                  (recipe) => `
+                    <article class="family-food-row ${recipe.enabled === false ? 'is-paused' : ''}">
+                      <div>
+                        <strong>${escapeHtml(recipe.name)}</strong>
+                        <p class="family-food-meta">
+                          ${recipe.mealTypes.map((meal) => mealLabels[meal]).join(' / ')} ·
+                          ${recipe.slotRoles.map((role) => slotRoleLabels[role]).join(' / ')} ·
+                          ${recipe.minutes} 分钟 ·
+                          ${preferenceLabels[recipe.preference || 'accepted']}
+                        </p>
+                      </div>
+                      <div class="family-food-actions">
+                        <button class="change-action" data-action="toggleFamilyRecipe" data-recipe-id="${escapeHtml(recipe.id)}">
+                          ${recipe.enabled === false ? '启用' : '暂停'}
+                        </button>
+                        <button class="delete-action" data-action="deleteFamilyRecipe" data-recipe-id="${escapeHtml(recipe.id)}">删除</button>
+                      </div>
+                    </article>
+                  `
+                )
+                .join('')
+            : '<p class="empty-copy">还没有家庭候选，先加一道最常做的菜。</p>'
+        }
+      </div>
+    </section>
+    <form class="ticket-card family-food-form" data-family-food-form>
+      <h2>添加一道菜</h2>
+      <label class="form-field full-field">
+        <span>菜名</span>
+        <input type="text" name="familyFoodName" placeholder="例如：家里的番茄炒蛋" required maxlength="30">
+      </label>
+      <fieldset class="form-field full-field">
+        <legend>适用餐次</legend>
+        <div class="choice-grid compact-choices">
+          ${Object.entries(mealLabels)
+            .map(
+              ([mealType, label]) => `
+                <label class="choice-chip">
+                  <input type="checkbox" name="familyMealTypes" value="${mealType}" ${mealType === 'dinner' ? 'checked' : ''}>
+                  <span>${label}</span>
+                </label>
+              `
+            )
+            .join('')}
+        </div>
+      </fieldset>
+      <div class="family-form-grid">
+        <label class="form-field">
+          <span>属于哪一类</span>
+          <select name="familySlotRole">
+            ${Object.entries(slotRoleLabels)
+              .map(([value, label]) => `<option value="${value}">${label}</option>`)
+              .join('')}
+          </select>
+        </label>
+        <label class="form-field">
+          <span>大约多久</span>
+          <select name="familyMinutes">
+            ${[5, 10, 15, 20, 30, 45].map((minutes) => `<option value="${minutes}" ${minutes === 15 ? 'selected' : ''}>${minutes} 分钟</option>`).join('')}
+          </select>
+        </label>
+        <label class="form-field">
+          <span>孩子接受度</span>
+          <select name="familyPreference">
+            <option value="favorite">喜欢</option>
+            <option value="accepted">可以吃</option>
+            <option value="occasional">偶尔吃</option>
+          </select>
+        </label>
+      </div>
+      <fieldset class="form-field full-field">
+        <legend>含有这些常见过敏原（选填）</legend>
+        <div class="choice-grid compact-choices">
+          ${['鸡蛋', '牛奶', '虾', '大豆']
+            .map(
+              (allergen) => `
+                <label class="choice-chip">
+                  <input type="checkbox" name="familyAllergens" value="${allergen}">
+                  <span>${allergen}</span>
+                </label>
+              `
+            )
+            .join('')}
+        </div>
+      </fieldset>
+      <button type="button" class="primary-action big-action" data-action="saveFamilyFoodForm">加入家庭常吃</button>
+    </form>
+  `)
+}
+
 function readProfileForm(root: HTMLElement, state: MealState) {
   const form = root.querySelector('[data-config-form]') as HTMLFormElement
   const enabledMeals = [...form.querySelectorAll('input[name="enabledMeals"]:checked')].map((input) => (input as HTMLInputElement).value) as MealType[]
@@ -318,6 +444,7 @@ export function renderApp(state: MealState): string {
   if (state.page === 'mealTicket') return renderTicket(state)
   if (state.page === 'mealConfirmed') return renderConfirmed(state)
   if (state.page === 'config') return renderConfig(state)
+  if (state.page === 'familyFoods') return renderFamilyFoods(state)
   if (state.page === 'mealError') return renderMealError(state)
   return renderToday(state)
 }
@@ -349,6 +476,11 @@ export function bindApp(
       state = dispatch(state, { type: 'replaceSlot', slotId: target.dataset.slotId as string })
     if (action === 'confirmMeal') state = dispatch(state, { type: 'confirmMeal' })
     if (action === 'openConfig') state = dispatch(state, { type: 'openConfig' })
+    if (action === 'openFamilyFoods') state = dispatch(state, { type: 'openFamilyFoods' })
+    if (action === 'toggleFamilyRecipe')
+      state = dispatch(state, { type: 'toggleFamilyRecipe', recipeId: target.dataset.recipeId as string })
+    if (action === 'deleteFamilyRecipe')
+      state = dispatch(state, { type: 'deleteFamilyRecipe', recipeId: target.dataset.recipeId as string })
     if (action === 'saveProfileForm')
       state = dispatch(state, { type: 'saveProfile', profile: readProfileForm(root, state) })
     save(state)

@@ -153,7 +153,10 @@ h2 {
   font-weight: 950;
 }
 
-.config-link {
+.home-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
   margin-top: 16px;
 }
 
@@ -223,7 +226,9 @@ h2 {
 
 .time-grid input,
 .template-grid select,
-.other-input input {
+.other-input input,
+.form-field input,
+.form-field select {
   min-height: 42px;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -231,6 +236,94 @@ h2 {
   color: var(--ink);
   background: rgba(255, 255, 255, 0.74);
   font: inherit;
+}
+
+.family-food-section {
+  margin-bottom: 18px;
+}
+
+.family-food-section h2,
+.family-food-form h2 {
+  font-size: 22px;
+}
+
+.family-food-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.family-food-row {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.78);
+  padding: 14px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: center;
+}
+
+.family-food-row.is-paused {
+  opacity: 0.58;
+}
+
+.family-food-meta,
+.empty-copy {
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.family-food-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.delete-action {
+  min-height: 34px;
+  border: 1px solid rgba(165, 63, 45, 0.2);
+  border-radius: 999px;
+  padding: 0 12px;
+  background: #fff;
+  color: #a53f2d;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.family-food-form {
+  display: grid;
+  gap: 14px;
+}
+
+.family-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.form-field {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 850;
+}
+
+.form-field legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+
+.compact-choices {
+  margin-top: 0;
 }
 
 .other-input {
@@ -343,5 +436,14 @@ h2 {
   .change-action {
     grid-column: 2;
     justify-self: start;
+  }
+
+  .family-food-row,
+  .family-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .family-food-actions {
+    justify-content: flex-start;
   }
 }

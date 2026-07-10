@@ -1,6 +1,7 @@
 import { get, set } from 'idb-keyval'
 import { createInitialState } from './app-state'
 import { saveEvents } from './analytics'
+import { toLocalDateKey } from './date'
 import type { MealState } from './types'
 
 export const STATE_STORAGE_KEY = 'meal-ticket-v1-state'
@@ -11,23 +12,35 @@ export interface StorageLike {
   setItem(key: string, value: string): void
 }
 
-export function safeParseState(rawValue: string | null | undefined, date = new Date().toISOString().slice(0, 10)): MealState {
-  if (!rawValue) return createInitialState(date)
+export function safeParseState(rawValue: string | null | undefined, date = toLocalDateKey()): MealState {
+  const initialState = createInitialState(date)
+  if (!rawValue) return initialState
   try {
     const parsed = JSON.parse(rawValue) as Partial<MealState>
+    if (parsed.date !== date) {
+      return {
+        ...initialState,
+        profile: parsed.profile ? { ...initialState.profile, ...parsed.profile } : initialState.profile,
+        templates: parsed.templates || initialState.templates,
+        recipes: parsed.recipes || initialState.recipes,
+        history: parsed.history || [],
+        feedbackEvents: parsed.feedbackEvents || [],
+        events: parsed.events || []
+      }
+    }
     return {
-      ...createInitialState(date),
+      ...initialState,
       ...parsed
     } as MealState
   } catch {
-    return createInitialState(date)
+    return initialState
   }
 }
 
 // Phase 0：保持同步 API，localStorage 作主存储；IndexedDB 作异步镜像，提高容量与可靠性
 export function loadState(
   storage: StorageLike = globalThis.localStorage,
-  date = new Date().toISOString().slice(0, 10)
+  date = toLocalDateKey()
 ): MealState {
   const rawValue = storage?.getItem(STATE_STORAGE_KEY)
   return safeParseState(rawValue, date)
